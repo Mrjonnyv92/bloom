@@ -110,6 +110,8 @@ const asNotchPanel = (value: unknown): NotchPanel | null =>
 // The Connected devices panel grows with its list between these heights;
 // the maximum is the size the panel had before it grew to fit.
 const COMMAND_CENTER_WIDTH = 375;
+// Views that show the status widgets beside the clock while hovered.
+const STATUS_STRIP_MODES = new Set(["status", "calendar", "command-center", "wifi", "bluetooth", "devices"]);
 const DEVICES_MIN_HEIGHT = 150;
 const DEVICES_MAX_HEIGHT = 300;
 
@@ -2953,7 +2955,7 @@ function App() {
 	// shorter doesn't make the notch jitter. Layout widths are unaffected by
 	// the notch scale.
 	useLayoutEffect(() => {
-		if (!isHovered || bloomMode !== "status") {
+		if (!isHovered || !STATUS_STRIP_MODES.has(bloomMode)) {
 			if (statusFitWidth !== 0) setStatusFitWidth(0);
 			return;
 		}
@@ -3291,11 +3293,14 @@ function App() {
 		if (agentAlert || (agentAlertOnScreen && !isOpen && !deviceAlertOnScreen)) return agentActivityFitWidth + 24;
 		if (bloomMode === "announcement" && announcement && !announcementDismissed) return 380;
 		if (bloomMode === "device" && deviceAlert) return 330;
-		if (isCalendarMode) return 480;
+		// Panels below keep the status strip on top, so they are never narrower
+		// than it: the widgets would otherwise run into the clock.
+		if (isCalendarMode) return Math.max(480, statusFitWidth);
 		if (bloomMode === "shelf") return 380;
-		if (bloomMode === "command-center" && isOpen) return COMMAND_CENTER_WIDTH;
-		if (bloomMode === "wifi" || bloomMode === "bluetooth") return COMMAND_CENTER_WIDTH;
-		if (bloomMode === "devices") return 350;
+		if (bloomMode === "command-center" && isOpen) return Math.max(COMMAND_CENTER_WIDTH, statusFitWidth);
+		if (bloomMode === "wifi" || bloomMode === "bluetooth")
+			return Math.max(COMMAND_CENTER_WIDTH, statusFitWidth);
+		if (bloomMode === "devices") return Math.max(350, statusFitWidth);
 		if (showMusicOnStatusHover) {
 			return 170 + (settingsVisualizerEnabled ? 30 : 0);
 		}
