@@ -2562,7 +2562,7 @@ fn update_main_interaction(
         MH_TOP_EDGE_ENTER_MS.store(0, Ordering::Relaxed);
         MH_TOP_EDGE_ARMED.store(false, Ordering::Relaxed);
         if let Some(main_win) = app_handle.get_webview_window("main") {
-            if let Ok(hwnd) = main_win.hwnd() {
+            if let Ok(hwnd) = crate::utils::fast_hwnd(&main_win) {
                 if MH_LAST_MAIN_IGNORE.load(Ordering::Relaxed) != 1 {
                     re_assert_topmost(hwnd);
                 }
@@ -2584,12 +2584,12 @@ fn update_main_interaction(
     let Some(main_win) = app_handle.get_webview_window("main") else {
         return;
     };
-    if !main_win.is_visible().unwrap_or(false) {
+    if !crate::utils::fast_is_visible(&main_win) {
         return;
     }
 
     let in_notch_hover = NOTCH_IS_HOVERED.load(Ordering::Relaxed);
-    let monitor_scale = main_win.scale_factor().unwrap_or(1.0);
+    let monitor_scale = crate::utils::fast_scale_factor(&main_win);
     // CSS-pixel rects must use the webview ratio (which includes Windows text
     // scaling); the physical edge bands below use the monitor DPI.
     let scale = crate::state::webview_scale("main", monitor_scale);
@@ -2695,7 +2695,7 @@ fn update_main_interaction(
         // Z-order re-assertion is a synchronous window operation; skip it
         // while a drag may be active, where it can visibly hitch the drag.
         if !drag_held {
-            if let Ok(hwnd) = main_win.hwnd() {
+            if let Ok(hwnd) = crate::utils::fast_hwnd(&main_win) {
                 re_assert_topmost(hwnd);
             }
         }
@@ -2711,7 +2711,7 @@ fn update_main_interaction(
     // Applied on every update, not only on a change: it writes only when the
     // window's actual style differs, so it also repairs a style that tao
     // rewrote behind the cache's back.
-    if let Ok(hwnd) = main_win.hwnd() {
+    if let Ok(hwnd) = crate::utils::fast_hwnd(&main_win) {
         set_click_through(hwnd, final_ignore);
     }
 }
@@ -2815,7 +2815,7 @@ fn update_dock_interaction(
         MH_DOCK_EDGE_ARMED.store(false, Ordering::Relaxed);
         if let Some(hwnd) = app_handle
             .get_webview_window("dock")
-            .and_then(|w| w.hwnd().ok())
+            .and_then(|w| crate::utils::fast_hwnd(&w).ok())
         {
             set_click_through(hwnd, true);
         }
@@ -2829,7 +2829,7 @@ fn update_dock_interaction(
     let Some(dock_win) = app_handle.get_webview_window("dock") else {
         return;
     };
-    if !dock_win.is_visible().unwrap_or(false) {
+    if !crate::utils::fast_is_visible(&dock_win) {
         return;
     }
 
@@ -2860,8 +2860,10 @@ fn update_dock_interaction(
         if in_window {
             if let Ok(region) = DOCK_RECT.try_lock() {
                 if let Some(r) = *region {
-                    let scale =
-                        crate::state::webview_scale("dock", dock_win.scale_factor().unwrap_or(1.0));
+                    let scale = crate::state::webview_scale(
+                        "dock",
+                        crate::utils::fast_scale_factor(&dock_win),
+                    );
                     let pad_x = (5.0 * scale) as i32;
                     let pad_y_top = (8.0 * scale) as i32;
                     let pad_y_bottom = (5.0 * scale) as i32;
@@ -2894,7 +2896,7 @@ fn update_dock_interaction(
                     if let Some(r) = *rect {
                         let scale = crate::state::webview_scale(
                             "dock",
-                            dock_win.scale_factor().unwrap_or(1.0),
+                            crate::utils::fast_scale_factor(&dock_win),
                         );
                         let rx = win_pos.x + (r.x as f64 * scale) as i32 - (5.0 * scale) as i32;
                         let ry = win_pos.y + (r.y as f64 * scale) as i32 - (5.0 * scale) as i32;
@@ -2917,7 +2919,7 @@ fn update_dock_interaction(
     // hover, or a recent hover reveals the dock — a pass through the band does
     // not.
     let in_dock_hover = DOCK_IS_HOVERED.load(Ordering::Relaxed);
-    let scale = dock_win.scale_factor().unwrap_or(1.0);
+    let scale = crate::utils::fast_scale_factor(&dock_win);
     let edge_armed = dock_edge_armed_for(app_handle, cursor, now, scale);
     let at_bottom_edge = cursor.y >= (mon_y + mon_h - (BOTTOM_EDGE_BAND_PX * scale) as i32)
         && cursor.x >= mon_x
@@ -2955,14 +2957,14 @@ fn update_dock_interaction(
     let prev_ignore = MH_LAST_DOCK_IGNORE.load(Ordering::Relaxed);
     let new_ignore = if should_ignore { 1 } else { 0 };
     if prev_ignore != new_ignore {
-        if let Ok(hwnd) = dock_win.hwnd() {
+        if let Ok(hwnd) = crate::utils::fast_hwnd(&dock_win) {
             re_assert_topmost(hwnd);
         }
         MH_LAST_DOCK_IGNORE.store(new_ignore, Ordering::Relaxed);
     }
     // Every update, as for the notch: writes only when the style differs, and
     // repairs a style tao rewrote.
-    if let Ok(hwnd) = dock_win.hwnd() {
+    if let Ok(hwnd) = crate::utils::fast_hwnd(&dock_win) {
         set_click_through(hwnd, should_ignore);
     }
 }

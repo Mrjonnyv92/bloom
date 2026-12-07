@@ -1671,6 +1671,50 @@ pub fn capture_hwnd_to_base64(hwnd: HWND, max_width: u32, max_height: u32) -> Op
     }
 }
 
+// --- Window queries that skip the UI thread ---
+//
+// Tauri answers `hwnd()`, `is_visible()` and `scale_factor()` by sending a
+// request to the UI thread and waiting for the reply. The cursor watchdogs ask
+// these on every 40 ms poll for both the notch and the dock, which kept the UI
+// thread waking ~180 times a second while idle. A window's handle never
+// changes, so it is looked up once; visibility and DPI then come straight
+// from Windows, which is what Tauri reads too.
+
+static WINDOW_HANDLES: std::sync::Mutex<Vec<(String, isize)>> = std::sync::Mutex::new(Vec::new());
+
+/// The window's handle, from the cache after the first call.
+pub fn fast_hwnd<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> Result<HWND, ()> {
+    let label = window.label();
+    if let Ok(cache) = WINDOW_HANDLES.lock() {
+        if let Some((_, raw)) = cache.iter().find(|(l, _)| l == label) {
+            return Ok(HWND(*raw as *mut _));
+        }
+    }
+    let hwnd = window.hwnd().map_err(|_| ())?;
+    if let Ok(mut cache) = WINDOW_HANDLES.lock() {
+        cache.push((label.to_string(), hwnd.0 as isize));
+    }
+    Ok(hwnd)
+}
+
+/// Like `WebviewWindow::is_visible`, without the UI thread.
+pub fn fast_is_visible<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> bool {
+    fast_hwnd(window)
+        .map(|hwnd| {
+            unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(hwnd) }.as_bool()
+        })
+        .unwrap_or(false)
+}
+
+/// Like `WebviewWindow::scale_factor`: the window's monitor DPI over 96.
+pub fn fast_scale_factor<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> f64 {
+    match fast_hwnd(window).map(|hwnd| unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd) })
+    {
+        Ok(dpi) if dpi > 0 => dpi as f64 / 96.0,
+        _ => window.scale_factor().unwrap_or(1.0),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
