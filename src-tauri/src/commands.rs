@@ -404,7 +404,7 @@ fn disable_dock(app: &AppHandle) {
 /// enabled but still hidden after the checks is shown here.
 pub fn ensure_dock_after_startup(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        for delay in [10, 20, 40] {
+        for delay in [5, 10, 20, 40] {
             tokio::time::sleep(tokio::time::Duration::from_secs(delay)).await;
             let Some(dock) = app.get_webview_window("dock") else {
                 return;

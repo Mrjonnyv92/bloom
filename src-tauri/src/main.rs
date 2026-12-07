@@ -151,6 +151,8 @@ fn main() {
             open_media_source_app,
             init_dock,
             trace_startup,
+            startup_entry::autostart_is_enabled,
+            startup_entry::autostart_set,
             toggle_dock,
             change_dock_mode,
             change_notch_mode,
@@ -275,6 +277,14 @@ fn main() {
             if taskbar_marker_exists() {
                 restore_taskbar_after_crash();
                 NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
+            }
+            // Hide Windows' taskbar now instead of once the dock's webview has
+            // loaded, so it doesn't sit on screen through startup. The crash
+            // watchdog restores it if Bloom dies, and the dock's startup check
+            // (ensure_dock_after_startup) shows the dock if it is slow.
+            if crate::utils::dock_enabled() && crate::utils::set_taskbar_visibility(false, false) {
+                NATIVE_TASKBAR_HIDDEN.store(true, Ordering::Relaxed);
+                diagnostics::record("taskbar", "hidden at startup");
             }
 
             // Update check on startup (non-blocking). Always runs so the UI can
