@@ -3160,7 +3160,9 @@ function App() {
 						{gpuStats.temp !== null && (
 							<>
 								<Gpu size={12} strokeWidth={2} />
-								<span className="label">{formatTemp(gpuStats.temp)}</span>
+								<span className="label">
+									{t("notch.status.gpuShort", { value: formatTemp(gpuStats.temp) })}
+								</span>
 							</>
 						)}
 					</>
@@ -3221,9 +3223,10 @@ function App() {
 		}
 	};
 
-	// Sensors report Celsius; follow the weather's unit setting.
-	const formatTemp = (celsius: number) =>
-		tempUnit === "fahrenheit" ? `${Math.round((celsius * 9) / 5 + 32)}°` : `${celsius}°`;
+	// Hardware temperatures stay in Celsius, the unit every monitoring tool and
+	// spec sheet uses, whatever the weather's unit; the unit is spelled out so
+	// they can't be mistaken for a Fahrenheit weather reading.
+	const formatTemp = (celsius: number) => `${celsius}°C`;
 
 	const formatBytes = (bytes: number) => {
 		if (bytes < 1024) return `${bytes}B`;

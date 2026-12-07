@@ -63,7 +63,23 @@ const DEFAULT_CONFIG: WidgetConfig = {
 	right: ["battery"]
 };
 
-const MAX_PER_ZONE = 2;
+const MAX_PER_ZONE = 3;
+
+/**
+ * Places a widget from the pool on a side. A full side swaps it for the widget
+ * it was dropped on (or its last one) instead of refusing the drop.
+ */
+export function placeWidget(
+	config: WidgetConfig,
+	side: "left" | "right",
+	id: string,
+	droppedOn?: string
+): WidgetConfig {
+	const items = config[side];
+	if (items.length < MAX_PER_ZONE) return { ...config, [side]: [...items, id] };
+	const replaced = droppedOn && items.includes(droppedOn) ? droppedOn : items[items.length - 1];
+	return { ...config, [side]: items.map((x) => (x === replaced ? id : x)) };
+}
 
 /* ── Draggable pool chip ── */
 function PoolChip({ id }: { id: string }) {
@@ -292,8 +308,7 @@ export function StatusWidgetConfig({ value, onChange }: StatusWidgetConfigProps)
 
 			// Pool item → add to zone
 			if (isPoolItem && targetZone) {
-				if (config[targetZone].length >= MAX_PER_ZONE) return;
-				emit({ ...config, [targetZone]: [...config[targetZone], itemId] });
+				emit(placeWidget(config, targetZone, itemId, overId));
 				return;
 			}
 
@@ -331,12 +346,11 @@ export function StatusWidgetConfig({ value, onChange }: StatusWidgetConfigProps)
 				const cy = rect.top + rect.height / 2 + delta.y;
 
 				for (const side of ["left", "right"] as const) {
-					if (config[side].length >= MAX_PER_ZONE) continue;
 					const el = document.getElementById(`zone-${side}`);
 					if (!el) continue;
 					const r = el.getBoundingClientRect();
 					if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) {
-						emit({ ...config, [side]: [...config[side], itemId] });
+						emit(placeWidget(config, side, itemId));
 						return;
 					}
 				}

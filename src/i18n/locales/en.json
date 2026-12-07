@@ -258,6 +258,7 @@
 			"cpuTemperature": "CPU Temperature",
 			"gpuTemperature": "GPU Temperature",
 			"gpuTemperatureLoad": "GPU Temperature — {{load}}% load",
+			"gpuShort": "GPU {{value}}",
 			"cpuTemperatureValue": "CPU {{value}}",
 			"gpuTemperatureValue": "GPU {{value}}",
 			"gpuTemperatureLoadValue": "GPU {{value}} at {{load}}% load",

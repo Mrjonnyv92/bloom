@@ -334,6 +334,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `notch.status.cpuTemperature` | CPU Temperature |
 | `notch.status.gpuTemperature` | GPU Temperature |
 | `notch.status.gpuTemperatureLoad` | GPU Temperature — {{load}}% load |
+| `notch.status.gpuShort` | GPU {{value}} |
 | `notch.status.cpuTemperatureValue` | CPU {{value}} |
 | `notch.status.gpuTemperatureValue` | GPU {{value}} |
 | `notch.status.gpuTemperatureLoadValue` | GPU {{value}} at {{load}}% load |
