@@ -236,6 +236,12 @@ pub fn resize_settings_window(app: AppHandle, width: f64, height: f64) {
     }
 }
 
+/// Writes a line from a window's startup to diagnostics.log.
+#[tauri::command]
+pub fn trace_startup(window: Window, step: String) {
+    crate::diagnostics::record("ui", &format!("{} {step}", window.label()));
+}
+
 #[tauri::command]
 pub fn set_ignore_cursor_events(window: Window, ignore: bool) {
     let _ = window.set_ignore_cursor_events(ignore);
@@ -243,20 +249,24 @@ pub fn set_ignore_cursor_events(window: Window, ignore: bool) {
 
 #[tauri::command]
 pub async fn init_dock(app: AppHandle, mode: String) {
+    crate::diagnostics::record("init_dock", &format!("called mode={mode}"));
     // Backend guard: bail if dock is disabled in settings.
     // The frontend already checks this, but settings.json may have a stale
     // value if the write didn't complete before restart. Reading here too
     // makes the dock reliably stay hidden regardless of frontend timing.
     if !dock_enabled() {
+        crate::diagnostics::record("init_dock", "skipped: dock disabled in settings");
         disable_dock(&app);
         return;
     }
 
     if let Some(dock_win) = app.get_webview_window("dock") {
         // 1. Always show first — idempotent, required before any positioning
-        if dock_win.show().is_err() {
+        if let Err(e) = dock_win.show() {
+            crate::diagnostics::record("init_dock", &format!("show failed: {e}"));
             return;
         }
+        crate::diagnostics::record("init_dock", &format!("shown mode={mode}"));
         if let Ok(hwnd) = dock_win.hwnd() {
             re_assert_topmost(hwnd);
         }
@@ -364,10 +374,13 @@ pub async fn init_dock(app: AppHandle, mode: String) {
             "dock-maximized",
             CURRENT_FOREGROUND_MAXIMIZED.load(Ordering::Relaxed),
         );
+    } else {
+        crate::diagnostics::record("init_dock", "no dock window after 15s");
     }
 }
 
 fn disable_dock(app: &AppHandle) {
+    crate::diagnostics::record("disable_dock", "");
     // Clear this before showing the native taskbar: the WinEvent hook can run
     // during ShowWindow and would otherwise immediately hide it again.
     NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
@@ -383,6 +396,27 @@ fn disable_dock(app: &AppHandle) {
     }
     DOCK_APPBAR_REGISTERED.store(false, Ordering::Relaxed);
     crate::services::reconcile_main_appbar(app);
+}
+
+/// Safety net for startup: the notch normally shows the dock, but on a slow
+/// boot that request can be lost and the dock stayed hidden with the native
+/// taskbar already gone. Only a disabled dock is ever hidden, so a dock that's
+/// enabled but still hidden after the checks is shown here.
+pub fn ensure_dock_after_startup(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        for delay in [10, 20, 40] {
+            tokio::time::sleep(tokio::time::Duration::from_secs(delay)).await;
+            let Some(dock) = app.get_webview_window("dock") else {
+                return;
+            };
+            if !crate::utils::dock_enabled() || dock.is_visible().unwrap_or(true) {
+                continue;
+            }
+            crate::diagnostics::record("init_dock", "dock still hidden after startup; showing it");
+            toggle_dock(app.clone(), true).await;
+            sync_appbar(app.clone()).await;
+        }
+    });
 }
 
 #[tauri::command]

@@ -100,6 +100,9 @@ import {
  *   between tool panels, including when a live activity occupies the pill.
  */
 type NotchPanel = "calendar" | "command-center" | "devices";
+// Writes a startup step to diagnostics.log, for when the dock fails to appear.
+const traceStartup = (step: string) => void invoke("trace_startup", { step }).catch(() => {});
+
 const NOTCH_PANELS: readonly NotchPanel[] = ["calendar", "command-center", "devices"];
 const asNotchPanel = (value: unknown): NotchPanel | null =>
 	NOTCH_PANELS.includes(value as NotchPanel) ? (value as NotchPanel) : null;
@@ -1419,7 +1422,9 @@ function App() {
 					try {
 						if (dockEnabled) {
 							if (!appliedDock.current?.enabled) {
+								traceStartup(`init_dock request mode=${dockMode}`);
 								await invoke("init_dock", { mode: dockMode });
+								traceStartup("init_dock done");
 								appliedDock.current = { enabled: true, mode: dockMode };
 							} else if (appliedDock.current.mode !== dockMode) {
 								await invoke("change_dock_mode", { mode: dockMode });
@@ -1451,6 +1456,7 @@ function App() {
 						}
 					} catch (error) {
 						console.error("Window reconciliation failed", error);
+						traceStartup(`reconcile failed: ${String(error)}`);
 						if (!cancelled && attempts++ < 1) {
 							retryTimer = window.setTimeout(reconcile, 1000);
 						}
@@ -1460,6 +1466,7 @@ function App() {
 
 		const start = () => {
 			if (cancelled || started) return;
+			traceStartup("reconcile start");
 			started = true;
 			splashDone.current = true;
 			if (splashTimer !== undefined) window.clearTimeout(splashTimer);
@@ -1467,6 +1474,7 @@ function App() {
 			startTimer = window.setTimeout(reconcile, initialSystemSyncDone.current ? 0 : 400);
 		};
 
+		traceStartup(`reconcile effect splash=${waitForStartupSplash} dock=${dockEnabled}`);
 		if (waitForStartupSplash && !splashDone.current && !initialSystemSyncDone.current) {
 			void listen("splash-done", start)
 				.then((unlisten) => {

@@ -17,6 +17,7 @@ mod settings_sync;
 mod settings_window;
 mod shelf;
 mod shelf_preview;
+mod startup_entry;
 mod state;
 mod taskbar_pins;
 mod tray;
@@ -149,6 +150,7 @@ fn main() {
             media_seek,
             open_media_source_app,
             init_dock,
+            trace_startup,
             toggle_dock,
             change_dock_mode,
             change_notch_mode,
@@ -422,6 +424,8 @@ fn main() {
             setup_audio_visualization(app.handle().clone());
             setup_settings_watcher(app.handle().clone());
             settings_sync::start(app.handle().clone());
+            commands::ensure_dock_after_startup(app.handle().clone());
+            std::thread::spawn(startup_entry::repair);
             diagnostics::record("services_ready", "hooks and settings watcher initialized");
             wifi::setup_wifi_notifications(app.handle().clone());
             bluetooth::setup_bluetooth_notifications(app.handle().clone());

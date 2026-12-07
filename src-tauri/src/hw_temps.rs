@@ -80,9 +80,15 @@ fn read_cpu_temp() -> Option<f64> {
     }
 }
 
+/// Async and off the main thread: a sync command runs on the UI thread, and
+/// the first query can take a second while Windows starts the counters,
+/// holding up window creation at startup.
 #[tauri::command]
-pub fn get_cpu_temp() -> Option<u32> {
-    read_cpu_temp().map(|c| c.round() as u32)
+pub async fn get_cpu_temp() -> Option<u32> {
+    tauri::async_runtime::spawn_blocking(|| read_cpu_temp().map(|c| c.round() as u32))
+        .await
+        .ok()
+        .flatten()
 }
 
 // --- NVML ---
@@ -151,8 +157,21 @@ fn nvml() -> Option<&'static Nvml> {
     .as_ref()
 }
 
+/// Off the main thread too: loading NVML and waking a laptop's sleeping GPU
+/// can take seconds.
 #[tauri::command]
-pub fn get_gpu_stats() -> GpuStats {
+pub async fn get_gpu_stats() -> GpuStats {
+    tauri::async_runtime::spawn_blocking(read_gpu_stats)
+        .await
+        .unwrap_or_default()
+}
+
+/// Whether the GPU answered a load query yet; some laptops (Optimus) never
+/// do, and asking again on every poll only costs time.
+static UTILIZATION_WORKS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+fn read_gpu_stats() -> GpuStats {
+    use std::sync::atomic::Ordering;
     let Some(nvml) = nvml() else {
         return GpuStats::default();
     };
@@ -163,9 +182,13 @@ pub fn get_gpu_stats() -> GpuStats {
         if (nvml.get_temperature)(device, NVML_TEMPERATURE_GPU, &mut temp) == NVML_SUCCESS {
             stats.temp = Some(temp);
         }
-        let mut util = NvmlUtilization::default();
-        if (nvml.get_utilization)(device, &mut util) == NVML_SUCCESS {
-            stats.usage = Some(util.gpu.min(100));
+        if UTILIZATION_WORKS.load(Ordering::Relaxed) {
+            let mut util = NvmlUtilization::default();
+            if (nvml.get_utilization)(device, &mut util) == NVML_SUCCESS {
+                stats.usage = Some(util.gpu.min(100));
+            } else {
+                UTILIZATION_WORKS.store(false, Ordering::Relaxed);
+            }
         }
     }
     stats

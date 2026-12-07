@@ -134,7 +134,11 @@ fn sync_settings(
     let _guard = SETTINGS_FILE_LOCK.lock().map_err(|e| e.to_string())?;
     let mut all = crate::utils::read_settings_file(local_path)?;
     let local = shared(&all);
-    let settled = match next_step(&local, remote.as_ref(), last.as_ref()) {
+    let step = next_step(&local, remote.as_ref(), last.as_ref());
+    if step != Step::InSync {
+        crate::diagnostics::record("settings_sync", &format!("settings {step:?}"));
+    }
+    let settled = match step {
         Step::InSync => local,
         Step::Upload => {
             write_json(remote_path, &local)?;
@@ -179,7 +183,11 @@ fn sync_pins(
         return Ok(());
     };
     // Pins are one list: when both PCs changed them, the other PC's wins.
-    match next_step(&local, remote.as_ref(), last.as_ref()) {
+    let step = next_step(&local, remote.as_ref(), last.as_ref());
+    if step != Step::InSync {
+        crate::diagnostics::record("settings_sync", &format!("pins {step:?}"));
+    }
+    match step {
         Step::InSync => *last = Some(local),
         Step::Upload => {
             write_json(remote_path, &local)?;
