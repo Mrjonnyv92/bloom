@@ -21,6 +21,7 @@ import { useAnnouncement } from "./hooks/useAnnouncement";
 import { initTheme } from "./theme";
 import { FeaturePreview } from "./settings/FeaturePreview";
 import { DockMacOptions, NotchMacOptions } from "./settings/MacStyleOptions";
+import { SyncOptions } from "./settings/SyncOptions";
 import "./Settings.css";
 
 const appWindow = getCurrentWebviewWindow();
@@ -242,6 +243,7 @@ function SettingsApp() {
 							}}
 						/>
 					)}
+					{activeTab === "general" && <SyncOptions saveSetting={settings.saveSetting} />}
 					{activeTab === "integrations" && <IntegrationsTab agentAlertsEnabled={settings.agentAlertsEnabled} onToggleAgentAlerts={settings.toggleAgentAlerts} />}
 					{activeTab === "appearance" && (
 						<AppearanceTab

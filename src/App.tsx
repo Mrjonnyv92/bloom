@@ -2936,6 +2936,9 @@ function App() {
 			.catch((err) => console.error("Failed to read battery details:", err));
 	}, []);
 
+	// Read once at start so a desktop with no battery never shows the widget.
+	useEffect(refreshBatteryDetails, [refreshBatteryDetails]);
+
 	// Battery Saver - opens settings (no public API to toggle without admin)
 	const openBatterySaverSettings = useCallback(async () => {
 		try {
@@ -3113,6 +3116,7 @@ function App() {
 					</>
 				);
 			case "battery":
+				if (batteryDetails && !batteryDetails.present) return null;
 				return statusWidget(
 					"battery",
 					batteryTooltip(

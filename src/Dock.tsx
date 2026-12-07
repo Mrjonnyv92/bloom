@@ -892,12 +892,9 @@ const Dock = memo(function Dock() {
 		closeMenu();
 	};
 
-	// Adds taskbar pins the dock doesn't have. `force` also re-adds ones the
-	// user unpinned from the dock since they were first imported.
-	const importTaskbarPins = useCallback(
-		async (force: boolean) => {
-			const pins = await invoke<AppInfo[] | null>("import_taskbar_pins", { force });
-			if (!pins) return;
+	// Shows a new list of pins, keeping running state on ones already shown.
+	const showPins = useCallback(
+		(pins: AppInfo[]) => {
 			setPinnedApps((prev) => {
 				const known = new Set(prev.map((a) => a.path.toLowerCase()));
 				pins.filter((a) => !known.has(a.path.toLowerCase())).forEach((a) => fetchIcon(a.path, a.name));
@@ -911,6 +908,26 @@ const Dock = memo(function Dock() {
 		// fetchIcon only requests icons; a stale copy is fine.
 		[]
 	);
+
+	// Adds taskbar pins the dock doesn't have. `force` also re-adds ones the
+	// user unpinned from the dock since they were first imported.
+	const importTaskbarPins = useCallback(
+		async (force: boolean) => {
+			const pins = await invoke<AppInfo[] | null>("import_taskbar_pins", { force });
+			if (pins) showPins(pins);
+		},
+		[showPins]
+	);
+
+	// Pins changed on another PC arrive through settings sync.
+	useEffect(() => {
+		const unlisten = listen("pinned-apps-synced", async () => {
+			showPins(await invoke<AppInfo[]>("load_pinned_apps"));
+		});
+		return () => {
+			unlisten.then((f) => f());
+		};
+	}, [showPins]);
 
 	// Pins added to the taskbar while Bloom runs (an installer pinning its app).
 	useEffect(() => {

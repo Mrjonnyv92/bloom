@@ -5,10 +5,10 @@ import { useSettingsSync } from "../hooks/useSettingsSync";
 import { parseMagnificationSize } from "../dockMagnify";
 import { SettingRow } from "./SettingRow";
 
-type SaveSetting = (key: string, value: string | null) => Promise<boolean>;
+export type SaveSetting = (key: string, value: string | null) => Promise<boolean>;
 
 /** A boolean setting this section owns: read from the mirror, saved through Settings' queue. */
-function useBoolSetting(key: string, fallback: boolean, saveSetting: SaveSetting) {
+export function useBoolSetting(key: string, fallback: boolean, saveSetting: SaveSetting) {
 	const [value, setValue] = useState(() => {
 		const stored = localStorage.getItem(key);
 		return stored === null ? fallback : stored === "true";
@@ -22,7 +22,7 @@ function useBoolSetting(key: string, fallback: boolean, saveSetting: SaveSetting
 	return [value, toggle] as const;
 }
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void }) {
+export function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void }) {
 	return (
 		<label className="toggle-switch">
 			<input type="checkbox" checked={checked} onChange={onChange} />

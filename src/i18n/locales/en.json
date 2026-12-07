@@ -21,6 +21,12 @@
 	"settings": {
 		"title": "Settings",
 		"closeTitle": "Close Settings",
+		"sync": {
+			"group": "Sync Between PCs",
+			"label": "Sync settings with OneDrive",
+			"desc": "Keeps settings and dock pins the same on every PC where this is on, through {{folder}}",
+			"noOneDrive": "Set up OneDrive on this PC to sync settings and dock pins with your other PCs"
+		},
 		"macStyle": {
 			"dockGroup": "Mac-style Dock",
 			"magnification": "Magnification",

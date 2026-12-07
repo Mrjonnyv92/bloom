@@ -12,6 +12,7 @@ mod i18n;
 mod jack;
 mod onboarding;
 mod services;
+mod settings_sync;
 mod settings_window;
 mod shelf;
 mod shelf_preview;
@@ -228,6 +229,7 @@ fn main() {
             dock_extras::eject_dock_extra,
             dock_extras::empty_recycle_bin,
             taskbar_pins::import_taskbar_pins,
+            settings_sync::get_settings_sync_folder,
             dock_extras::get_dock_drives,
             wifi::wifi_list_networks,
             wifi::wifi_scan,
@@ -409,6 +411,7 @@ fn main() {
             setup_taskbar_hook();
             setup_audio_visualization(app.handle().clone());
             setup_settings_watcher(app.handle().clone());
+            settings_sync::start(app.handle().clone());
             diagnostics::record("services_ready", "hooks and settings watcher initialized");
             wifi::setup_wifi_notifications(app.handle().clone());
             bluetooth::setup_bluetooth_notifications(app.handle().clone());

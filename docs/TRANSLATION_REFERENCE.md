@@ -44,6 +44,15 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.title` | Settings |
 | `settings.closeTitle` | Close Settings |
 
+## Settings → Sync
+
+| Reference key | English text |
+| --- | --- |
+| `settings.sync.group` | Sync Between PCs |
+| `settings.sync.label` | Sync settings with OneDrive |
+| `settings.sync.desc` | Keeps settings and dock pins the same on every PC where this is on, through {{folder}} |
+| `settings.sync.noOneDrive` | Set up OneDrive on this PC to sync settings and dock pins with your other PCs |
+
 ## Settings → Mac Style
 
 | Reference key | English text |
