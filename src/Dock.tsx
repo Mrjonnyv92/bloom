@@ -32,7 +32,9 @@ import {
 	trayIconLabel,
 	trayInteractionIds,
 	type AppInfo,
-	type TrayApp
+	type TrayApp,
+	type JumpCategory,
+	type JumpItem
 } from "./dockApps";
 import { driveLetter, hideDrive, removeCustomFolder, type DockExtra } from "./dockExtras";
 import { createRegionSender, measureElements, padRect, type RegionRect } from "./windowRegion";
@@ -274,6 +276,17 @@ const Dock = memo(function Dock() {
 		taskView?: boolean;
 	} | null>(null);
 	const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
+	// The app's own Windows jump list (tasks, pinned and recent items), read
+	// when its menu opens, so every app, including ones installed later, shows
+	// the entries it registered with Windows.
+	const [jumpList, setJumpList] = useState<JumpCategory[] | null>(null);
+	const jumpRequestRef = useRef(0);
+	const [hasMobilityCenter, setHasMobilityCenter] = useState(false);
+	useEffect(() => {
+		invoke<boolean>("has_mobility_center")
+			.then(setHasMobilityCenter)
+			.catch(() => {});
+	}, []);
 	const [activeOrder, setActiveOrder] = useState<string[]>([]);
 	const observedTrayPathsRef = useRef(new Set<string>());
 	const [isDragging, setIsDragging] = useState(false);
@@ -832,6 +845,11 @@ const Dock = memo(function Dock() {
 		try {
 			if (app.path === "start") {
 				await invoke("open_app", { appName: "start" });
+			} else if (app.is_background && app.is_pinned) {
+				// A pinned app that runs only in the tray (Steam, Discord) opens its
+				// window when started again, as on the taskbar; its tray menu stays
+				// in the right-click menu.
+				await invoke("open_app", { appName: app.path });
 			} else if (app.is_background && app.tray_ids?.length) {
 				await activateTrayApp(app.tray_ids);
 			} else if (app.all_hwnds && app.all_hwnds.length > 1) {
@@ -1026,6 +1044,20 @@ const Dock = memo(function Dock() {
 		e.stopPropagation();
 		e.preventDefault();
 		setContextMenu({ x: e.clientX, y: e.clientY, app });
+		const request = ++jumpRequestRef.current;
+		setJumpList(null);
+		if (!app || app.path === "start") return;
+		const hwnds = app.all_hwnds?.map(([hwnd]) => hwnd) ?? (app.hwnd ? [app.hwnd] : []);
+		invoke<JumpCategory[]>("get_jump_list", { exe: app.path, hwnds })
+			.then((list) => {
+				if (jumpRequestRef.current === request) setJumpList(list);
+			})
+			.catch(console.error);
+	};
+
+	const openJumpItem = (item: JumpItem) => {
+		closeMenu();
+		invoke("open_jump_item", { item }).catch(showActionError);
 	};
 
 	const handleExtraClick = (extra: DockExtra) => {
@@ -1095,11 +1127,13 @@ const Dock = memo(function Dock() {
 			left: Math.max(margin, Math.min(contextMenu.x, window.innerWidth - r.width - margin)),
 			top: Math.max(margin, contextMenu.y - r.height - margin)
 		});
-	}, [contextMenu, scale]);
+	}, [contextMenu, scale, jumpList]);
 
 	const closeMenu = () => {
 		setContextMenu(null);
 		setActiveSubmenu(null);
+		jumpRequestRef.current++;
+		setJumpList(null);
 		invoke("set_menu_open", { open: false, rect: null }).catch(() => {});
 	};
 
@@ -2337,16 +2371,26 @@ const Dock = memo(function Dock() {
 								}}
 							>
 								{(contextMenu.app
-									? [
-											["installed-apps", t("ui.dock.installedApps")],
-											["power-options", t("ui.dock.powerOptions")],
-											["device-manager", t("ui.dock.deviceManager")],
-											["network-connections", t("ui.dock.networkConnections")],
-											["disk-management", t("ui.dock.diskManagement")],
-											["computer-management", t("ui.dock.computerManagement")],
-											["task-manager", t("ui.dock.taskManager")],
-											["settings", t("settings.title")]
-										]
+										? [
+												["installed-apps", t("ui.dock.installedApps")],
+												...(hasMobilityCenter
+													? [["mobility-center", t("ui.dock.mobilityCenter")]]
+													: []),
+												["power-options", t("ui.dock.powerOptions")],
+												["event-viewer", t("ui.dock.eventViewer")],
+												["system", t("ui.dock.system")],
+												["device-manager", t("ui.dock.deviceManager")],
+												["network-connections", t("ui.dock.networkConnections")],
+												["disk-management", t("ui.dock.diskManagement")],
+												["computer-management", t("ui.dock.computerManagement")],
+												["terminal", t("ui.dock.terminal")],
+												["terminal-admin", t("ui.dock.terminalAdmin")],
+												["task-manager", t("ui.dock.taskManager")],
+												["settings", t("settings.title")],
+												["file-explorer", t("ui.dock.fileExplorer")],
+												["search", t("ui.dock.search")],
+												["run", t("ui.dock.run")]
+											]
 									: [
 											["task-manager", t("ui.dock.taskManager")],
 											["taskbar-settings", t("ui.dock.taskbarSettings")]
@@ -2363,9 +2407,52 @@ const Dock = memo(function Dock() {
 										{label}
 									</div>
 								))}
-								<div className="menu-divider" />
+								{!contextMenu.app && <div className="menu-divider" />}
 							</div>
 						)}
+					{contextMenu.app?.path === "start" && !contextMenu.extra && !contextMenu.taskView && (
+						<>
+							<div
+								className="menu-item has-submenu"
+								onMouseEnter={() => setActiveSubmenu("power")}
+								onMouseLeave={() => setActiveSubmenu(null)}
+							>
+								{t("ui.dock.shutDownOrSignOut")}
+								<span className="submenu-arrow">▶</span>
+								<div className="submenu">
+									{(
+										[
+											["sign-out", t("ui.dock.signOut")],
+											["sleep", t("ui.dock.sleep")],
+											["shut-down", t("ui.dock.shutDown")],
+											["restart", t("ui.dock.restart")]
+										] as const
+									).map(([action, label]) => (
+										<div
+											key={action}
+											className="menu-item"
+											onClick={() => {
+												closeMenu();
+												invoke("open_system_action", { action }).catch(showActionError);
+											}}
+										>
+											{label}
+										</div>
+									))}
+								</div>
+							</div>
+							<div
+								className="menu-item"
+								onClick={() => {
+									closeMenu();
+									invoke("open_system_action", { action: "desktop" }).catch(showActionError);
+								}}
+							>
+								{t("ui.dock.desktop")}
+							</div>
+							<div className="menu-divider" />
+						</>
+					)}
 					{contextMenu.extra ? (
 						<>
 							<div
@@ -2438,6 +2525,43 @@ const Dock = memo(function Dock() {
 						</>
 					) : contextMenu.app ? (
 						<>
+							{!!jumpList?.length && (
+								<>
+									<div
+										className="jump-list"
+										style={{ maxHeight: Math.max(96, window.innerHeight / scale - 260) }}
+									>
+										{jumpList.map((category, ci) => (
+											<div key={`${category.kind}-${ci}`}>
+												<div className="menu-header">
+													{category.kind === "recent"
+														? t("ui.dock.jumpRecent")
+														: category.kind === "frequent"
+															? t("ui.dock.jumpFrequent")
+															: category.kind === "tasks"
+																? t("ui.dock.jumpTasks")
+																: category.name}
+												</div>
+												{category.items.map((item, ii) =>
+													item ? (
+														<div
+															key={ii}
+															className="menu-item jump-item"
+															title={item.title}
+															onClick={() => openJumpItem(item)}
+														>
+															{item.title}
+														</div>
+													) : (
+														<div key={ii} className="menu-divider" />
+													)
+												)}
+											</div>
+										))}
+									</div>
+									<div className="menu-divider" />
+								</>
+							)}
 							<div className="menu-item" onClick={() => togglePin(contextMenu.app!)}>
 								{contextMenu.app.is_pinned ? t("dock.menu.unpin") : t("dock.menu.pin")}
 							</div>

@@ -4662,7 +4662,7 @@ pub async fn show_tray_context_menu(tray_id: String) -> Result<(), String> {
         .map_err(|e| e.to_string())?
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, Clone, Copy)]
 #[serde(rename_all = "kebab-case")]
 pub enum SystemAction {
     TaskManager,
@@ -4675,6 +4675,92 @@ pub enum SystemAction {
     PowerOptions,
     NetworkConnections,
     TaskView,
+    MobilityCenter,
+    EventViewer,
+    System,
+    Terminal,
+    TerminalAdmin,
+    FileExplorer,
+    Search,
+    Run,
+    Desktop,
+    SignOut,
+    Sleep,
+    ShutDown,
+    Restart,
+}
+
+/// What a Start-button menu entry starts: verb, program and arguments.
+fn system_action_target(action: SystemAction, system: &str) -> (&'static str, String, String) {
+    let mmc = |snapin: &str| {
+        (
+            "open",
+            format!("{system}\\mmc.exe"),
+            format!("\"{system}\\{snapin}\""),
+        )
+    };
+    let open = |file: &str, args: &str| ("open", file.to_string(), args.to_string());
+    match action {
+        SystemAction::TaskManager => open(&format!("{system}\\Taskmgr.exe"), ""),
+        SystemAction::DiskManagement => mmc("diskmgmt.msc"),
+        SystemAction::DeviceManager => mmc("devmgmt.msc"),
+        SystemAction::ComputerManagement => mmc("compmgmt.msc"),
+        SystemAction::EventViewer => mmc("eventvwr.msc"),
+        SystemAction::Settings => open("ms-settings:", ""),
+        SystemAction::TaskbarSettings => open("ms-settings:taskbar", ""),
+        SystemAction::InstalledApps => open("ms-settings:appsfeatures", ""),
+        SystemAction::PowerOptions => open("ms-settings:powersleep", ""),
+        SystemAction::NetworkConnections => open("ms-settings:network", ""),
+        SystemAction::System => open("ms-settings:about", ""),
+        SystemAction::MobilityCenter => open(&format!("{system}\\mblctr.exe"), ""),
+        // Windows Terminal's app alias; Windows PowerShell where it is missing.
+        SystemAction::Terminal => open(&terminal_program(system), ""),
+        SystemAction::TerminalAdmin => ("runas", terminal_program(system), String::new()),
+        SystemAction::FileExplorer => open("explorer.exe", ""),
+        // The shell folders behind Run and Show desktop: no keyboard shortcut,
+        // which a held modifier key would change.
+        SystemAction::Run => open(
+            "explorer.exe",
+            "shell:::{2559a1f8-21d7-11d4-bdaf-00c04f60b9f0}",
+        ),
+        SystemAction::Desktop => open(
+            "explorer.exe",
+            "shell:::{3080F90D-D7AD-11D9-BD98-0000947B0257}",
+        ),
+        // Task View's shell folder opens Task View like the taskbar's
+        // button, without sending Win+Tab, which a held Ctrl or Shift
+        // would turn into a different shortcut.
+        SystemAction::TaskView => open(
+            "explorer.exe",
+            "shell:::{3080F90E-D7AD-11D9-BD98-0000947B0257}",
+        ),
+        // Like Start's power button: a hybrid shutdown keeps fast startup.
+        SystemAction::ShutDown => open(&format!("{system}\\shutdown.exe"), "/s /hybrid /t 0"),
+        SystemAction::Restart => open(&format!("{system}\\shutdown.exe"), "/r /t 0"),
+        // Handled before this is asked.
+        SystemAction::Search | SystemAction::SignOut | SystemAction::Sleep => open("", ""),
+    }
+}
+
+fn terminal_program(system: &str) -> String {
+    let alias = std::env::var_os("LOCALAPPDATA")
+        .map(|d| std::path::PathBuf::from(d).join("Microsoft\\WindowsApps\\wt.exe"));
+    match alias {
+        Some(path) if path.exists() => path.to_string_lossy().into_owned(),
+        _ => format!("{system}\\WindowsPowerShell\\v1.0\\powershell.exe"),
+    }
+}
+
+/// Whether this PC has Windows Mobility Center (laptops and tablets only),
+/// which the Start button's menu lists only where it exists.
+#[tauri::command]
+pub fn has_mobility_center() -> bool {
+    let mut directory = [0u16; 260];
+    let length = unsafe {
+        windows::Win32::System::SystemInformation::GetSystemDirectoryW(Some(&mut directory))
+    };
+    let system = String::from_utf16_lossy(&directory[..length as usize]);
+    std::path::Path::new(&format!("{system}\\mblctr.exe")).exists()
 }
 
 #[tauri::command]
@@ -4682,6 +4768,30 @@ pub async fn open_system_action(action: SystemAction) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || unsafe {
         use windows::Win32::UI::Shell::ShellExecuteW;
         use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        match action {
+            SystemAction::Search => {
+                // Windows Search has no command of its own; Win+S opens it.
+                send_win_combo(windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(
+                    0x53,
+                ));
+                return Ok(());
+            }
+            SystemAction::SignOut => {
+                use windows::Win32::System::Shutdown::{
+                    ExitWindowsEx, EWX_LOGOFF, SHUTDOWN_REASON,
+                };
+                return ExitWindowsEx(EWX_LOGOFF, SHUTDOWN_REASON(0)).map_err(|e| e.to_string());
+            }
+            SystemAction::Sleep => {
+                use windows::Win32::System::Power::SetSuspendState;
+                return if SetSuspendState(false, false, false) {
+                    Ok(())
+                } else {
+                    Err("Windows could not go to sleep.".into())
+                };
+            }
+            _ => {}
+        }
         let mut directory = [0u16; 32768];
         let length =
             windows::Win32::System::SystemInformation::GetSystemDirectoryW(Some(&mut directory));
@@ -4689,38 +4799,13 @@ pub async fn open_system_action(action: SystemAction) -> Result<(), String> {
             return Err("Windows system directory is unavailable.".into());
         }
         let system = String::from_utf16_lossy(&directory[..length as usize]);
-        let (file, args) = match action {
-            SystemAction::TaskManager => (format!("{system}\\Taskmgr.exe"), String::new()),
-            SystemAction::DiskManagement => (
-                format!("{system}\\mmc.exe"),
-                format!("\"{system}\\diskmgmt.msc\""),
-            ),
-            SystemAction::DeviceManager => (
-                format!("{system}\\mmc.exe"),
-                format!("\"{system}\\devmgmt.msc\""),
-            ),
-            SystemAction::ComputerManagement => (
-                format!("{system}\\mmc.exe"),
-                format!("\"{system}\\compmgmt.msc\""),
-            ),
-            SystemAction::Settings => ("ms-settings:".into(), String::new()),
-            SystemAction::TaskbarSettings => ("ms-settings:taskbar".into(), String::new()),
-            SystemAction::InstalledApps => ("ms-settings:appsfeatures".into(), String::new()),
-            SystemAction::PowerOptions => ("ms-settings:powersleep".into(), String::new()),
-            SystemAction::NetworkConnections => ("ms-settings:network".into(), String::new()),
-            // Task View's shell folder opens Task View like the taskbar's
-            // button, without sending Win+Tab, which a held Ctrl or Shift
-            // would turn into a different shortcut.
-            SystemAction::TaskView => (
-                "explorer.exe".into(),
-                "shell:::{3080F90E-D7AD-11D9-BD98-0000947B0257}".into(),
-            ),
-        };
+        let (verb, file, args) = system_action_target(action, &system);
+        let verb: Vec<u16> = verb.encode_utf16().chain(Some(0)).collect();
         let file: Vec<u16> = file.encode_utf16().chain(Some(0)).collect();
         let args: Vec<u16> = args.encode_utf16().chain(Some(0)).collect();
         let result = ShellExecuteW(
             None,
-            windows::core::w!("open"),
+            windows::core::PCWSTR(verb.as_ptr()),
             windows::core::PCWSTR(file.as_ptr()),
             windows::core::PCWSTR(args.as_ptr()),
             windows::core::PCWSTR::null(),
@@ -4734,6 +4819,36 @@ pub async fn open_system_action(action: SystemAction) -> Result<(), String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Presses Win plus another key.
+fn send_win_combo(vk: windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VK_LWIN,
+    };
+    let key = |vk, up: bool| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: vk,
+                dwFlags: if up {
+                    KEYEVENTF_KEYUP
+                } else {
+                    Default::default()
+                },
+                ..Default::default()
+            },
+        },
+    };
+    let inputs = [
+        key(VK_LWIN, false),
+        key(vk, false),
+        key(vk, true),
+        key(VK_LWIN, true),
+    ];
+    unsafe {
+        SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
+    }
 }
 
 #[tauri::command]

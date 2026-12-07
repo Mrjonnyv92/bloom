@@ -10,6 +10,7 @@ mod dock_extras;
 mod hw_temps;
 mod i18n;
 mod jack;
+mod jump_list;
 mod onboarding;
 mod quick_actions;
 mod services;
@@ -151,6 +152,8 @@ fn main() {
             open_media_source_app,
             init_dock,
             trace_startup,
+            jump_list::get_jump_list,
+            jump_list::open_jump_item,
             startup_entry::autostart_is_enabled,
             startup_entry::autostart_set,
             toggle_dock,
@@ -177,6 +180,7 @@ fn main() {
             show_tray_context_menu,
             activate_tray_icon,
             open_system_action,
+            has_mobility_center,
             get_app_icon,
             get_installed_apps,
             refresh_installed_apps,

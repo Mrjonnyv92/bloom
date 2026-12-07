@@ -736,6 +736,23 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `ui.dock.computerManagement` | Computer Management |
 | `ui.dock.taskManager` | Task Manager |
 | `ui.dock.taskbarSettings` | Taskbar Settings |
+| `ui.dock.mobilityCenter` | Mobility Center |
+| `ui.dock.eventViewer` | Event Viewer |
+| `ui.dock.system` | System |
+| `ui.dock.terminal` | Terminal |
+| `ui.dock.terminalAdmin` | Terminal (Admin) |
+| `ui.dock.fileExplorer` | File Explorer |
+| `ui.dock.search` | Search |
+| `ui.dock.run` | Run |
+| `ui.dock.shutDownOrSignOut` | Shut down or sign out |
+| `ui.dock.signOut` | Sign out |
+| `ui.dock.sleep` | Sleep |
+| `ui.dock.shutDown` | Shut down |
+| `ui.dock.restart` | Restart |
+| `ui.dock.desktop` | Desktop |
+| `ui.dock.jumpTasks` | Tasks |
+| `ui.dock.jumpRecent` | Recent |
+| `ui.dock.jumpFrequent` | Frequent |
 
 ## Dock folders
 

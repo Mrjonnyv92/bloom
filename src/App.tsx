@@ -2966,8 +2966,10 @@ function App() {
 			rightWidgetsRef.current?.offsetWidth ?? 0
 		);
 		const clock = timeCenterRef.current?.offsetWidth ?? 0;
-		// The pill's 12px padding on each side, and a 10px gap to the clock.
-		const needed = Math.ceil(clock + 2 * (side + 10) + 24);
+		// The pill's 12px padding on each side, and a 10px gap to the clock,
+		// or room for the panel arrows beside it when they show.
+		const gap = showPanelArrows ? 34 : 10;
+		const needed = Math.ceil(clock + 2 * (side + gap) + 24);
 		if (side > 0 && needed > statusFitWidth) setStatusFitWidth(needed);
 	});
 
@@ -3920,7 +3922,7 @@ function App() {
 																				cyclePanel(-1);
 																			}}
 																		>
-																			<ChevronLeft size={12} strokeWidth={2.5} />
+																			<ChevronLeft size={16} strokeWidth={3.25} />
 																		</motion.button>
 																	)}
 																</AnimatePresence>
@@ -3974,7 +3976,7 @@ function App() {
 																				cyclePanel(1);
 																			}}
 																		>
-																			<ChevronRight size={12} strokeWidth={2.5} />
+																			<ChevronRight size={16} strokeWidth={3.25} />
 																		</motion.button>
 																	)}
 																</AnimatePresence>

@@ -230,3 +230,18 @@ export function mergeTrayApps(windows: AppInfo[], tray: TrayApp[]): AppInfo[] {
 	}
 	return result;
 }
+
+/** One entry of an app's Windows jump list (see `jump_list.rs`). */
+export interface JumpItem {
+	title: string;
+	path: string;
+	args: string;
+	workdir: string;
+}
+
+/** A jump list section; a null item is a separator. */
+export interface JumpCategory {
+	kind: "tasks" | "custom" | "recent" | "frequent";
+	name: string;
+	items: (JumpItem | null)[];
+}

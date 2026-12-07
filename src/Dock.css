@@ -950,3 +950,26 @@ body {
 	background: #888;
 	box-shadow: none;
 }
+
+/* An app's jump list at the top of its menu. */
+.jump-list {
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+}
+
+.menu-header {
+	padding: 6px 12px 2px;
+	font-size: 11px;
+	font-weight: 600;
+	opacity: 0.55;
+	cursor: default;
+	white-space: nowrap;
+}
+
+.menu-item.jump-item {
+	max-width: 300px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
