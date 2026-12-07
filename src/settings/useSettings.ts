@@ -1050,6 +1050,8 @@ export function useSettings() {
 	};
 
 	return {
+		// Queued, error-reporting save for sections that keep their own state.
+		saveSetting,
 		agentAlertsEnabled,
 		toggleAgentAlerts: () => { void saveSetting("bloom-agent-alerts-enabled", String(!agentAlertsEnabled)); },
 		isLoaded,

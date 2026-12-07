@@ -307,6 +307,89 @@ body {
 	font-size: 16px;
 }
 
+/* Magnification (Settings → Dock → Magnification). Each wrapper's --mag is set
+   per frame from the cursor (dockMagnify.ts). Icons grow upward out of the bar,
+   whose height stays put, and widen so their neighbours make room. */
+.dock.dock-magnify .dock-icon-wrapper {
+	--mag-grow: calc(var(--mag, 1) - 1);
+	margin-inline: calc(var(--mag-grow) * 18px);
+	transition: margin 0.2s ease-out;
+}
+
+.dock.dock-magnify .dock-icon {
+	width: calc(36px * var(--mag, 1));
+	height: calc(36px * var(--mag, 1));
+	margin-top: calc(var(--mag-grow) * -36px);
+	border-radius: calc(12px * var(--mag, 1));
+	transition:
+		width 0.2s ease-out,
+		height 0.2s ease-out,
+		margin 0.2s ease-out,
+		border-radius 0.2s ease-out,
+		opacity 0.2s ease;
+}
+
+.dock.dock-magnify .dock-icon img {
+	width: calc(28px * var(--mag, 1));
+	height: calc(28px * var(--mag, 1));
+}
+
+.dock.dock-magnify.dock-icon-only .dock-icon img,
+.dock.dock-magnify .dock-icon img.bloom-settings-icon {
+	width: calc(32px * var(--mag, 1));
+	height: calc(32px * var(--mag, 1));
+}
+
+.dock.dock-magnify .dock-icon svg {
+	width: calc(24px * var(--mag, 1));
+	height: calc(24px * var(--mag, 1));
+}
+
+.dock.dock-magnify .dock-icon-wrapper .tooltip {
+	top: calc(-36px - var(--mag-grow) * 36px);
+}
+
+/* While the cursor moves the icons track it exactly, as on macOS. */
+.dock.dock-magnify.dock-magnify-live .dock-icon-wrapper,
+.dock.dock-magnify.dock-magnify-live .dock-icon {
+	transition: opacity 0.2s ease;
+}
+
+/* Bounce while a launched app opens (Settings → Dock → Bounce on launch).
+   Uses the independent `translate` property so it composes with the
+   transform the hover/press animations set. */
+.dock-icon.dock-bounce {
+	animation: dock-bounce 0.7s cubic-bezier(0.3, 0, 0.5, 1) infinite;
+}
+
+@keyframes dock-bounce {
+	0%,
+	100% {
+		translate: 0 0;
+	}
+	40% {
+		translate: 0 -16px;
+	}
+	70% {
+		translate: 0 0;
+	}
+	82% {
+		translate: 0 -3px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dock-icon.dock-bounce {
+		animation-duration: 1.6s;
+	}
+}
+
+/* "Show indicators for open apps" off hides the running dots. */
+.dock.dock-no-indicators .active-indicator,
+.dock.dock-no-indicators .window-dots {
+	display: none;
+}
+
 /* Active application indicator */
 .active-indicator {
 	position: absolute;

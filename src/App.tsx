@@ -638,6 +638,15 @@ function App() {
 	const [timeFormat24h, setTimeFormat24h] = useState(
 		() => localStorage.getItem("bloom-time-format-24h") === "true"
 	);
+	const [clockShowSeconds, setClockShowSeconds] = useState(
+		() => localStorage.getItem("bloom-clock-show-seconds") === "true"
+	);
+	const [clockShowDate, setClockShowDate] = useState(
+		() => localStorage.getItem("bloom-clock-show-date") === "true"
+	);
+	const [batteryShowPercentage, setBatteryShowPercentage] = useState(
+		() => localStorage.getItem("bloom-battery-show-percentage") !== "false"
+	);
 
 	const [batteryLevel, setBatteryLevel] = useState(100);
 	const [isCharging, setIsCharging] = useState(false);
@@ -1342,6 +1351,12 @@ function App() {
 			},
 			"bloom-show-update-indicator": (value) => setShowUpdateIndicator(String(value) === "true"),
 			"bloom-time-format-24h": setTimeFormat24h,
+			"bloom-clock-show-seconds": { set: (v) => setClockShowSeconds(v === true), defaultValue: false },
+			"bloom-clock-show-date": { set: (v) => setClockShowDate(v === true), defaultValue: false },
+			"bloom-battery-show-percentage": {
+				set: (v) => setBatteryShowPercentage(v !== false),
+				defaultValue: true
+			},
 			"bloom-language": {
 				set: (value) => setLocale(resolveLanguage(String(value))),
 				defaultValue: "system"
@@ -2464,13 +2479,17 @@ function App() {
 	useEffect(() => {
 		const updateTime = () => {
 			const now = new Date();
-			setTime(
-				now.toLocaleTimeString(getLocale(), {
-					hour: "2-digit",
-					minute: "2-digit",
-					hour12: !timeFormat24h
-				})
-			);
+			const clock = now.toLocaleTimeString(getLocale(), {
+				hour: "2-digit",
+				minute: "2-digit",
+				second: clockShowSeconds ? "2-digit" : undefined,
+				hour12: !timeFormat24h
+			});
+			// macOS menu bar style: "Sun Dec 6  9:41 PM".
+			const date = clockShowDate
+				? now.toLocaleDateString(getLocale(), { weekday: "short", month: "short", day: "numeric" })
+				: "";
+			setTime(date ? `${date.replace(/,/g, "")}  ${clock}` : clock);
 		};
 
 		updateTime();
@@ -2479,7 +2498,7 @@ function App() {
 		return () => {
 			clearInterval(interval);
 		};
-	}, [timeFormat24h]);
+	}, [timeFormat24h, clockShowSeconds, clockShowDate]);
 
 	// Battery API
 	useEffect(() => {
@@ -3107,7 +3126,7 @@ function App() {
 							level={batteryLevel}
 							threshold={lowBatteryThreshold}
 						/>
-						<span className="label">{batteryLevel}%</span>
+						{batteryShowPercentage && <span className="label">{batteryLevel}%</span>}
 					</>,
 					refreshBatteryDetails
 				);
@@ -3226,7 +3245,8 @@ function App() {
 	const showCompactMusicIcons = isMusicMode || showMusicOnStatusHover;
 
 	// The 24-hour clock is ~16px narrower than the 12-hour one.
-	const clock24hTrim = timeFormat24h ? 16 : 0;
+	// Seconds and the date (Settings → Notch → Clock) make the clock wider.
+	const clockWidthTrim = (timeFormat24h ? 16 : 0) - (clockShowSeconds ? 22 : 0) - (clockShowDate ? 72 : 0);
 
 	// Calculate width dynamically based on enabled features
 	const getDynamicWidth = () => {
@@ -3243,12 +3263,12 @@ function App() {
 		}
 		if (bloomMode === "status" && isHovered) {
 			const totalWidgets = statusWidgets.left.length + statusWidgets.right.length;
-			return Math.max(Math.min(200 + totalWidgets * 50, 380) - clock24hTrim, statusFitWidth);
+			return Math.max(Math.min(200 + totalWidgets * 50, 380) - clockWidthTrim, statusFitWidth);
 		}
 		if (isMusicMode && isOpen) return mediaLayout === "compact" ? 300 : 340;
 		if ((showPowerPulse || showLowBatteryPulse || showUpdatePulse) && !isHovered) return 200;
 
-		let w = 140 - clock24hTrim;
+		let w = 140 - clockWidthTrim;
 		if (isMusicMode) {
 			if (settingsVisualizerEnabled && isPlaying) w += 30;
 			if (settingsAlbumArtEnabled) w += 30;

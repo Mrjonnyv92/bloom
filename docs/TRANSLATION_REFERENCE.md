@@ -44,6 +44,27 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.title` | Settings |
 | `settings.closeTitle` | Close Settings |
 
+## Settings → Mac Style
+
+| Reference key | English text |
+| --- | --- |
+| `settings.macStyle.dockGroup` | Mac-style Dock |
+| `settings.macStyle.magnification` | Magnification |
+| `settings.macStyle.magnificationDesc` | Icons grow as the cursor passes over them |
+| `settings.macStyle.magnificationSize` | Magnification Size |
+| `settings.macStyle.magnificationSizeDesc` | Icons grow to {{percent}}% under the cursor |
+| `settings.macStyle.bounce` | Animate Opening Apps |
+| `settings.macStyle.bounceDesc` | Icons bounce until the app's window opens |
+| `settings.macStyle.indicators` | Show Indicators for Open Apps |
+| `settings.macStyle.indicatorsDesc` | Dots under apps that are running |
+| `settings.macStyle.notchGroup` | Menu Bar Clock &amp; Battery |
+| `settings.macStyle.seconds` | Show Seconds |
+| `settings.macStyle.secondsDesc` | Display seconds in the notch clock |
+| `settings.macStyle.date` | Show Date |
+| `settings.macStyle.dateDesc` | Show the day and date beside the time, like Sun Dec 6 |
+| `settings.macStyle.batteryPercentage` | Show Battery Percentage |
+| `settings.macStyle.batteryPercentageDesc` | Show the percentage next to the battery icon |
+
 ## Settings → Tabs
 
 | Reference key | English text |

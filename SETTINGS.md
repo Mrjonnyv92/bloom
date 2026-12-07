@@ -37,6 +37,10 @@ Edit `settings.json` with any text editor while Bloom is running. Changes are ap
 | ---------------------------------- | -------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bloom-dock-show-hidden-icons`     | `"true"` / `"false"`             | `"false"`     | Add the hidden-tray button. Unpinned background apps move into its popup.                                                                                                        |
 | `bloom-dock-hidden-background-paths` | JSON array                     | `"[]"`        | Lowercase app paths kept out of the dock while they have no open window. Set from an unpinned app's context menu; clear with Bloom Options → Show Hidden Background Apps.        |
+| `bloom-dock-magnification`         | `"true"` / `"false"`             | `"false"`     | macOS-style magnification: icons near the cursor grow and push their neighbours apart. Replaces the small hover lift. |
+| `bloom-dock-magnification-size`    | float string `"1.2"`–`"2.0"`     | `"1.6"`       | Largest size an icon reaches under the cursor, as a multiple of its normal size. |
+| `bloom-dock-bounce-on-launch`      | `"true"` / `"false"`             | `"true"`      | An app opened from the dock bounces until it has a window (up to 10 seconds). |
+| `bloom-dock-show-indicators`       | `"true"` / `"false"`             | `"true"`      | Show the dots under running apps. |
 | `bloom-dock-sync-taskbar-pins`     | `"true"` / `"false"`             | `"true"`      | Add apps pinned to the Windows taskbar to the dock, at startup and every two minutes. Each taskbar pin is added once (remembered in `taskbar_pins_seen.json`), so unpinning it from the dock sticks. Bloom Options → Import Taskbar Pins re-adds all of them. |
 | `bloom-dock-enabled`               | `"true"` / `"false"`             | `"true"`      | Show or hide the Bloom Dock (taskbar replacement).                                                                                                                               |
 | `bloom-dock-mode`                  | `"fixed"` / `"smart"` / `"peek"` | `"smart"`     | Dock visibility behavior. **fixed** = always visible as AppBar. **smart** = auto-hide when overlapped by fullscreen apps. **peek** = hidden until cursor approaches bottom edge. |
@@ -152,6 +156,9 @@ Example:
 | `bloom-auto-update`            | `"true"` / `"false"` | `"false"` | Check for and download updates automatically on startup.                                             |
 | `bloom-show-update-indicator`  | `"true"` / `"false"` | `"true"`  | Show a green dot on the notch when an update is available.                                           |
 | `bloom-announcement-dismissed` | announcement id      | `""`      | ID of the last dismissed in-app announcement (published via `website/public/announcements.json`).    |
+| `bloom-clock-show-seconds`     | `"true"` / `"false"` | `"false"` | Show seconds in the notch clock.                                                                     |
+| `bloom-clock-show-date`        | `"true"` / `"false"` | `"false"` | Show the short day and date before the time, e.g. `Sun Dec 6  9:41 PM`.                              |
+| `bloom-battery-show-percentage` | `"true"` / `"false"` | `"true"` | Show the percentage beside the battery widget's icon.                                                |
 | `bloom-time-format-24h`        | `"true"` / `"false"` | `"false"` | Use 24-hour clock format in the notch. When `"false"`, displays 12-hour format with AM/PM.           |
 
 ### Internal (Do Not Edit Manually)

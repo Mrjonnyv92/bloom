@@ -11,6 +11,12 @@ import { useSettingsSync } from "./hooks/useSettingsSync";
 import { useOnboardingReveal } from "./hooks/useOnboardingReveal";
 import { reloadIfMirrorWasStale } from "./hooks/settingsMirror";
 import { dockOverlapSpan, menuInputRect, popupInputRect } from "./dockGeometry";
+import {
+	BOUNCE_TIMEOUT_MS,
+	DOCK_ICON_SIZE,
+	applyMagnification,
+	parseMagnificationSize
+} from "./dockMagnify";
 
 import {
 	canMatchByProgram,
@@ -221,6 +227,21 @@ const Dock = memo(function Dock() {
 	const [dockTaskView, setDockTaskView] = useState(
 		() => localStorage.getItem("bloom-dock-task-view") === "true"
 	);
+	// macOS-style dock behaviour (Settings → Dock → Mac-style).
+	const [dockMagnification, setDockMagnification] = useState(
+		() => localStorage.getItem("bloom-dock-magnification") === "true"
+	);
+	const [dockMagnificationSize, setDockMagnificationSize] = useState(() =>
+		parseMagnificationSize(localStorage.getItem("bloom-dock-magnification-size"))
+	);
+	const [dockBounceOnLaunch, setDockBounceOnLaunch] = useState(
+		() => localStorage.getItem("bloom-dock-bounce-on-launch") !== "false"
+	);
+	const [dockShowIndicators, setDockShowIndicators] = useState(
+		() => localStorage.getItem("bloom-dock-show-indicators") !== "false"
+	);
+	// Lowercased paths of apps launched from the dock that have no window yet.
+	const [launchingPaths, setLaunchingPaths] = useState<Set<string>>(() => new Set());
 	const [startIcon, setStartIcon] = useState(
 		() => localStorage.getItem("bloom-start-icon") || "default"
 	);
@@ -561,6 +582,13 @@ const Dock = memo(function Dock() {
 		"bloom-dock-separator-enabled": setDockSeparatorEnabled,
 		"bloom-dock-adaptive": setDockAdaptive,
 		"bloom-dock-task-view": setDockTaskView,
+		"bloom-dock-magnification": { set: (v) => setDockMagnification(v === true), defaultValue: false },
+		"bloom-dock-magnification-size": {
+			set: (v) => setDockMagnificationSize(parseMagnificationSize(v)),
+			defaultValue: "1.6"
+		},
+		"bloom-dock-bounce-on-launch": { set: (v) => setDockBounceOnLaunch(v !== false), defaultValue: true },
+		"bloom-dock-show-indicators": { set: (v) => setDockShowIndicators(v !== false), defaultValue: true },
 		"bloom-start-icon": setStartIcon,
 		"bloom-scale": setScale,
 		"bloom-language": {
@@ -783,6 +811,23 @@ const Dock = memo(function Dock() {
 		}
 	};
 
+	// An icon bounces from its launch until the app has a window (the item is
+	// then running) or BOUNCE_TIMEOUT_MS passes, like the macOS dock.
+	const stopBounce = (path: string) =>
+		setLaunchingPaths((prev) => {
+			const key = path.toLowerCase();
+			if (!prev.has(key)) return prev;
+			const next = new Set(prev);
+			next.delete(key);
+			return next;
+		});
+	const startBounce = (path: string) => {
+		setLaunchingPaths((prev) => new Set(prev).add(path.toLowerCase()));
+		window.setTimeout(() => stopBounce(path), BOUNCE_TIMEOUT_MS);
+	};
+	const isBouncing = (app: AppInfo) =>
+		!app.is_running && launchingPaths.has(app.path.toLowerCase());
+
 	const handleAppClick = async (app: AppInfo) => {
 		try {
 			if (app.path === "start") {
@@ -795,9 +840,11 @@ const Dock = memo(function Dock() {
 			} else if (app.hwnd) {
 				await invoke("focus_window", { hwnd: app.hwnd });
 			} else {
+				if (dockBounceOnLaunch && !app.is_running) startBounce(app.path);
 				await invoke("open_app", { appName: app.path });
 			}
 		} catch (e) {
+			stopBounce(app.path);
 			console.error(`Failed to interact with ${app.name}:`, e);
 			showActionError(e);
 		}
@@ -1083,7 +1130,9 @@ const Dock = memo(function Dock() {
 		if (bar && isExpanded && !isHidden && isVisible) {
 			dockBandHeightRef.current = Math.max(dockBandHeightRef.current, bar.height);
 		}
-		const band = (dockBandHeightRef.current || 72 * scale) + 64 * scale;
+		// Magnified icons rise above the bar, carrying their tooltips with them.
+		const magnifyLift = dockMagnification ? (dockMagnificationSize - 1) * DOCK_ICON_SIZE : 0;
+		const band = (dockBandHeightRef.current || 72 * scale) + (64 + magnifyLift) * scale;
 		const wanted: RegionRect[] = [
 			{ x: 0, y: window.innerHeight - band, width: window.innerWidth, height: band }
 		];
@@ -1591,9 +1640,38 @@ const Dock = memo(function Dock() {
 		};
 	}, [hoveredApp, isDragging, dockItems]);
 
+	// A launched app that got its window stops bouncing for good, so closing
+	// it again within the timeout doesn't restart the bounce.
+	useEffect(() => {
+		if (launchingPaths.size === 0) return;
+		for (const item of dockItems) {
+			if (item.is_running && launchingPaths.has(item.path.toLowerCase())) stopBounce(item.path);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [dockItems, launchingPaths]);
+
+	// Magnification replaces the small hover lift; off while an icon is dragged.
+	const magnifyOn = dockMagnification && !isDragging;
+	const magnifyFrameRef = useRef(0);
+	const magnifyAt = (clientX: number | null) => {
+		const dock = dockRef.current;
+		if (!dock || (!magnifyOn && clientX !== null)) return;
+		cancelAnimationFrame(magnifyFrameRef.current);
+		// Follows the cursor without easing while it moves; eases back on leave.
+		dock.classList.toggle("dock-magnify-live", clientX !== null);
+		magnifyFrameRef.current = requestAnimationFrame(() =>
+			applyMagnification(dock, clientX, dockMagnificationSize, scale)
+		);
+	};
+	// Turning magnification off, or starting a drag, settles every icon.
+	useEffect(() => {
+		if (!magnifyOn) magnifyAt(null);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [magnifyOn]);
+
 	const iconVariants = {
 		idle: { y: 0, scale: 1 },
-		hover: { y: -5, scale: 1.1 },
+		hover: magnifyOn ? { y: 0, scale: 1 } : { y: -5, scale: 1.1 },
 		drag: { y: -10, scale: 1.1, opacity: 0.8 },
 		tap: { scale: 0.95 }
 	};
@@ -1656,9 +1734,11 @@ const Dock = memo(function Dock() {
 					onUpdate={() => updateDockRectRef.current()}
 					onAnimationComplete={() => updateDockRectRef.current()}
 					onLayoutAnimationComplete={() => updateDockRectRef.current()}
-					className={`dock ${isExpanded && !isHidden ? "dock-expanded" : ""} ${isImpacted && !isExpanded && !isHidden ? "dock-impacted" : ""} ${dockIconOnly ? "dock-icon-only" : ""} ${isAdaptive ? "dock-adaptive" : ""}`}
+					className={`dock ${isExpanded && !isHidden ? "dock-expanded" : ""} ${isImpacted && !isExpanded && !isHidden ? "dock-impacted" : ""} ${dockIconOnly ? "dock-icon-only" : ""} ${isAdaptive ? "dock-adaptive" : ""} ${magnifyOn ? "dock-magnify" : ""} ${dockShowIndicators ? "" : "dock-no-indicators"}`}
 					onMouseEnter={() => setIsDockHovered(true)}
+					onMouseMove={(e) => magnifyAt(e.clientX)}
 					onMouseLeave={() => {
+						magnifyAt(null);
 						setIsDockHovered(false);
 						setHoveredApp(null);
 						setPressedApp(null);
@@ -1928,7 +2008,7 @@ const Dock = memo(function Dock() {
 													<div className="tooltip">{app.name}</div>
 												)}
 												<motion.div
-													className="dock-icon"
+													className={`dock-icon${isBouncing(app) ? " dock-bounce" : ""}`}
 													variants={iconVariants}
 													animate={
 														pressedApp === itemKey(app)
@@ -2103,7 +2183,7 @@ const Dock = memo(function Dock() {
 											<div className="tooltip">{app.name}</div>
 										)}
 										<motion.div
-											className="dock-icon"
+											className={`dock-icon${isBouncing(app) ? " dock-bounce" : ""}`}
 											variants={iconVariants}
 											animate={
 												pressedApp === itemKey(app)

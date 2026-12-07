@@ -20,6 +20,7 @@ import type { SettingsTab } from "./settings/index";
 import { useAnnouncement } from "./hooks/useAnnouncement";
 import { initTheme } from "./theme";
 import { FeaturePreview } from "./settings/FeaturePreview";
+import { DockMacOptions, NotchMacOptions } from "./settings/MacStyleOptions";
 import "./Settings.css";
 
 const appWindow = getCurrentWebviewWindow();
@@ -310,6 +311,7 @@ function SettingsApp() {
 							handleWidgetsChange={settings.handleWidgetsChange}
 						/>
 					)}
+					{activeTab === "notch" && <NotchMacOptions saveSetting={settings.saveSetting} />}
 					{activeTab === "dock" && (
 						<DockTab
 							dockEnabled={settings.dockEnabled}
@@ -350,6 +352,9 @@ function SettingsApp() {
 							startIcon={settings.startIcon}
 							handleStartIconChange={settings.handleStartIconChange}
 						/>
+					)}
+					{activeTab === "dock" && settings.dockEnabled && (
+						<DockMacOptions saveSetting={settings.saveSetting} />
 					)}
 					{activeTab === "overlays" && (
 						<OverlaysTab

@@ -21,6 +21,24 @@
 	"settings": {
 		"title": "Settings",
 		"closeTitle": "Close Settings",
+		"macStyle": {
+			"dockGroup": "Mac-style Dock",
+			"magnification": "Magnification",
+			"magnificationDesc": "Icons grow as the cursor passes over them",
+			"magnificationSize": "Magnification Size",
+			"magnificationSizeDesc": "Icons grow to {{percent}}% under the cursor",
+			"bounce": "Animate Opening Apps",
+			"bounceDesc": "Icons bounce until the app's window opens",
+			"indicators": "Show Indicators for Open Apps",
+			"indicatorsDesc": "Dots under apps that are running",
+			"notchGroup": "Menu Bar Clock & Battery",
+			"seconds": "Show Seconds",
+			"secondsDesc": "Display seconds in the notch clock",
+			"date": "Show Date",
+			"dateDesc": "Show the day and date beside the time, like Sun Dec 6",
+			"batteryPercentage": "Show Battery Percentage",
+			"batteryPercentageDesc": "Show the percentage next to the battery icon"
+		},
 		"tabs": {
 			"general": "General",
 			"appearance": "Appearance",
