@@ -183,6 +183,8 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.widgets.weather` | Weather |
 | `settings.widgets.battery` | Battery |
 | `settings.widgets.cpu` | CPU |
+| `settings.widgets.cputemp` | CPU Temp |
+| `settings.widgets.gputemp` | GPU Temp |
 | `settings.widgets.ram` | RAM |
 | `settings.widgets.disk` | Disk |
 | `settings.widgets.net` | Net |
@@ -268,6 +270,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `dock.options.openSettings` | Open Settings |
 | `dock.options.restart` | Restart Bloom |
 | `dock.options.clearIconCache` | Clear Icon Cache |
+| `dock.options.importTaskbarPins` | Import Taskbar Pins |
 | `dock.options.showHiddenBackground` | Show Hidden Background Apps |
 | `dock.options.quit` | Quit Bloom |
 
@@ -307,6 +310,12 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | --- | --- |
 | `notch.status.weatherTooltip` | {{condition}} — {{city}} |
 | `notch.status.cpuUsage` | CPU Usage |
+| `notch.status.cpuTemperature` | CPU Temperature |
+| `notch.status.gpuTemperature` | GPU Temperature |
+| `notch.status.gpuTemperatureLoad` | GPU Temperature — {{load}}% load |
+| `notch.status.cpuTemperatureValue` | CPU {{value}} |
+| `notch.status.gpuTemperatureValue` | GPU {{value}} |
+| `notch.status.gpuTemperatureLoadValue` | GPU {{value}} at {{load}}% load |
 | `notch.status.ramUsage` | RAM Usage |
 | `notch.status.freeDiskSpace` | Free Disk Space |
 | `notch.status.networkSpeed` | Network Speed |
@@ -627,6 +636,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `ui.dock.taskView` | Task View |
 | `ui.dock.open` | Open |
 | `ui.dock.eject` | Eject |
+| `ui.dock.emptyRecycleBin` | Empty Recycle Bin |
 | `ui.dock.removeFromDock` | Remove from Dock |
 | `ui.dock.openTaskView` | Open Task View |
 | `ui.dock.hideTaskView` | Hide Task View |

@@ -48,6 +48,8 @@ import { isWiredAudio, usbArtFor, usbDisplayName, type UsbIdentity } from "./dev
 import type { DeviceArtKey } from "./devices/art";
 import {
 	Cpu,
+	Gpu,
+	Thermometer,
 	MemoryStick,
 	HardDrive,
 	ArrowUpDown,
@@ -746,6 +748,12 @@ function App() {
 	const [diskSpace, setDiskSpace] = useState(0);
 	const [netUpSpeed, setNetUpSpeed] = useState(0);
 	const [netDownSpeed, setNetDownSpeed] = useState(0);
+	// Temperatures are null until read, and stay null on hardware without a sensor.
+	const [cpuTemp, setCpuTemp] = useState<number | null>(null);
+	const [gpuStats, setGpuStats] = useState<{ temp: number | null; usage: number | null }>({
+		temp: null,
+		usage: null
+	});
 	const [statusWidgets, setStatusWidgets] = useState<WidgetConfig>({
 		left: ["weather"],
 		right: ["battery"]
@@ -2644,6 +2652,31 @@ function App() {
 		return () => clearInterval(interval);
 	}, []);
 
+	// Temperatures are read only while their widget is placed: querying a
+	// laptop's sleeping discrete GPU wakes it, which costs battery.
+	const activeWidgets = [...statusWidgets.left, ...statusWidgets.right];
+	// The CPU usage widget also carries both temperatures.
+	const showCpuTemp = activeWidgets.includes("cputemp") || activeWidgets.includes("cpu");
+	const showGpu = activeWidgets.includes("gputemp") || activeWidgets.includes("cpu");
+	useEffect(() => {
+		if (!showCpuTemp && !showGpu) return;
+		const fetchTemps = () => {
+			if (showCpuTemp) {
+				invoke<number | null>("get_cpu_temp")
+					.then(setCpuTemp)
+					.catch((e) => console.warn("CPU temp:", e));
+			}
+			if (showGpu) {
+				invoke<{ temp: number | null; usage: number | null }>("get_gpu_stats")
+					.then(setGpuStats)
+					.catch((e) => console.warn("GPU:", e));
+			}
+		};
+		fetchTemps();
+		const interval = setInterval(fetchTemps, 3000);
+		return () => clearInterval(interval);
+	}, [showCpuTemp, showGpu]);
+
 	// Listen for brightness changes
 	useEffect(() => {
 		const unlisten = listen<{ brightness: number }>("brightness-change", (event) => {
@@ -3081,10 +3114,58 @@ function App() {
 			case "cpu":
 				return statusWidget(
 					"cpu",
-					t("notch.status.cpuUsage"),
+					[
+						t("notch.status.cpuUsage"),
+						cpuTemp !== null &&
+							t("notch.status.cpuTemperatureValue", { value: formatTemp(cpuTemp) }),
+						gpuStats.temp !== null &&
+							(gpuStats.usage === null
+								? t("notch.status.gpuTemperatureValue", { value: formatTemp(gpuStats.temp) })
+								: t("notch.status.gpuTemperatureLoadValue", {
+										value: formatTemp(gpuStats.temp),
+										load: gpuStats.usage
+									}))
+					]
+						.filter(Boolean)
+						.join(" · "),
 					<>
 						<Cpu size={12} strokeWidth={2} />
 						<span className="label">{cpuUsage}%</span>
+						{/* Temperatures sit beside usage when this PC has the sensors. */}
+						{cpuTemp !== null && (
+							<>
+								<Thermometer size={12} strokeWidth={2} />
+								<span className="label">{formatTemp(cpuTemp)}</span>
+							</>
+						)}
+						{gpuStats.temp !== null && (
+							<>
+								<Gpu size={12} strokeWidth={2} />
+								<span className="label">{formatTemp(gpuStats.temp)}</span>
+							</>
+						)}
+					</>
+				);
+			case "cputemp":
+				if (cpuTemp === null) return null;
+				return statusWidget(
+					"cputemp",
+					t("notch.status.cpuTemperature"),
+					<>
+						<Thermometer size={12} strokeWidth={2} />
+						<span className="label">{formatTemp(cpuTemp)}</span>
+					</>
+				);
+			case "gputemp":
+				if (gpuStats.temp === null) return null;
+				return statusWidget(
+					"gputemp",
+					gpuStats.usage === null
+						? t("notch.status.gpuTemperature")
+						: t("notch.status.gpuTemperatureLoad", { load: gpuStats.usage }),
+					<>
+						<Gpu size={12} strokeWidth={2} />
+						<span className="label">{formatTemp(gpuStats.temp)}</span>
 					</>
 				);
 			case "ram":
@@ -3120,6 +3201,10 @@ function App() {
 				return null;
 		}
 	};
+
+	// Sensors report Celsius; follow the weather's unit setting.
+	const formatTemp = (celsius: number) =>
+		tempUnit === "fahrenheit" ? `${Math.round((celsius * 9) / 5 + 32)}°` : `${celsius}°`;
 
 	const formatBytes = (bytes: number) => {
 		if (bytes < 1024) return `${bytes}B`;

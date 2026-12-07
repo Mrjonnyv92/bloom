@@ -139,6 +139,8 @@
 			"weather": "Weather",
 			"battery": "Battery",
 			"cpu": "CPU",
+			"cputemp": "CPU Temp",
+			"gputemp": "GPU Temp",
 			"ram": "RAM",
 			"disk": "Disk",
 			"net": "Net"
@@ -208,6 +210,7 @@
 			"openSettings": "Open Settings",
 			"restart": "Restart Bloom",
 			"clearIconCache": "Clear Icon Cache",
+			"importTaskbarPins": "Import Taskbar Pins",
 			"showHiddenBackground": "Show Hidden Background Apps",
 			"quit": "Quit Bloom"
 		},
@@ -234,6 +237,12 @@
 		"status": {
 			"weatherTooltip": "{{condition}} — {{city}}",
 			"cpuUsage": "CPU Usage",
+			"cpuTemperature": "CPU Temperature",
+			"gpuTemperature": "GPU Temperature",
+			"gpuTemperatureLoad": "GPU Temperature — {{load}}% load",
+			"cpuTemperatureValue": "CPU {{value}}",
+			"gpuTemperatureValue": "GPU {{value}}",
+			"gpuTemperatureLoadValue": "GPU {{value}} at {{load}}% load",
 			"ramUsage": "RAM Usage",
 			"freeDiskSpace": "Free Disk Space",
 			"networkSpeed": "Network Speed",
@@ -515,6 +524,7 @@
 			"taskView": "Task View",
 			"open": "Open",
 			"eject": "Eject",
+			"emptyRecycleBin": "Empty Recycle Bin",
 			"removeFromDock": "Remove from Dock",
 			"openTaskView": "Open Task View",
 			"hideTaskView": "Hide Task View",

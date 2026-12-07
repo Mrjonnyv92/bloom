@@ -37,6 +37,7 @@ Edit `settings.json` with any text editor while Bloom is running. Changes are ap
 | ---------------------------------- | -------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bloom-dock-show-hidden-icons`     | `"true"` / `"false"`             | `"false"`     | Add the hidden-tray button. Unpinned background apps move into its popup.                                                                                                        |
 | `bloom-dock-hidden-background-paths` | JSON array                     | `"[]"`        | Lowercase app paths kept out of the dock while they have no open window. Set from an unpinned app's context menu; clear with Bloom Options → Show Hidden Background Apps.        |
+| `bloom-dock-sync-taskbar-pins`     | `"true"` / `"false"`             | `"true"`      | Add apps pinned to the Windows taskbar to the dock, at startup and every two minutes. Each taskbar pin is added once (remembered in `taskbar_pins_seen.json`), so unpinning it from the dock sticks. Bloom Options → Import Taskbar Pins re-adds all of them. |
 | `bloom-dock-enabled`               | `"true"` / `"false"`             | `"true"`      | Show or hide the Bloom Dock (taskbar replacement).                                                                                                                               |
 | `bloom-dock-mode`                  | `"fixed"` / `"smart"` / `"peek"` | `"smart"`     | Dock visibility behavior. **fixed** = always visible as AppBar. **smart** = auto-hide when overlapped by fullscreen apps. **peek** = hidden until cursor approaches bottom edge. |
 | `bloom-dock-edge-delay`            | milliseconds `"0"`–`"2000"`      | `"200"`       | In smart/peek mode, how long the cursor must rest against the bottom screen edge before the dock appears. `"0"` reveals instantly.                                               |
@@ -132,7 +133,7 @@ Edit `settings.json` with any text editor while Bloom is running. Changes are ap
 
 | Key                    | Type        | Default                                    | Description                                                                                                 |
 | ---------------------- | ----------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `bloom-status-widgets` | JSON string | `{"left":["weather"],"right":["battery"]}` | Widget layout in collapsed notch. Available: `"weather"`, `"battery"`, `"cpu"`, `"ram"`, `"disk"`, `"net"`. |
+| `bloom-status-widgets` | JSON string | `{"left":["weather"],"right":["battery"]}` | Widget layout in collapsed notch. Available: `"weather"`, `"battery"`, `"cpu"`, `"cputemp"`, `"gputemp"`, `"ram"`, `"disk"`, `"net"`. `cputemp` reads the hottest ACPI thermal zone; `gputemp` reads the first NVIDIA GPU through NVML (tooltip shows its load). Each is hidden when the PC has no matching sensor and is only polled while placed. |
 
 Example:
 

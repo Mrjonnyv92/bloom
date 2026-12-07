@@ -22,6 +22,8 @@ import {
 	CloudSun,
 	BatteryFull,
 	Cpu,
+	Gpu,
+	Thermometer,
 	MemoryStick,
 	HardDrive,
 	ArrowUpDown,
@@ -49,6 +51,8 @@ const WIDGET_DEFS: WidgetDef[] = [
 	{ id: "weather", labelKey: "settings.widgets.weather", icon: CloudSun, color: "#60a5fa" },
 	{ id: "battery", labelKey: "settings.widgets.battery", icon: BatteryFull, color: "#4ade80" },
 	{ id: "cpu", labelKey: "settings.widgets.cpu", icon: Cpu, color: "#f97316" },
+	{ id: "cputemp", labelKey: "settings.widgets.cputemp", icon: Thermometer, color: "#f87171" },
+	{ id: "gputemp", labelKey: "settings.widgets.gputemp", icon: Gpu, color: "#84cc16" },
 	{ id: "ram", labelKey: "settings.widgets.ram", icon: MemoryStick, color: "#a78bfa" },
 	{ id: "disk", labelKey: "settings.widgets.disk", icon: HardDrive, color: "#38bdf8" },
 	{ id: "net", labelKey: "settings.widgets.net", icon: ArrowUpDown, color: "#2dd4bf" }

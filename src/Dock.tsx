@@ -478,6 +478,10 @@ const Dock = memo(function Dock() {
 			const scaleVal = getVal("bloom-scale");
 			if (scaleVal !== null) setScale(parseFloat(scaleVal));
 
+			// Apps pinned to the Windows taskbar join the dock before it loads its pins.
+			if (getVal("bloom-dock-sync-taskbar-pins", "true") !== "false") {
+				await invoke("import_taskbar_pins", { force: false }).catch(console.error);
+			}
 			const pinned = await invoke<AppInfo[]>("load_pinned_apps");
 			setPinnedApps(pinned.map((a) => ({ ...a, is_pinned: true })));
 			pinned.forEach((app) => fetchIcon(app.path, app.name));
@@ -840,6 +844,35 @@ const Dock = memo(function Dock() {
 		await invoke("save_pinned_apps", { apps: newPinned });
 		closeMenu();
 	};
+
+	// Adds taskbar pins the dock doesn't have. `force` also re-adds ones the
+	// user unpinned from the dock since they were first imported.
+	const importTaskbarPins = useCallback(
+		async (force: boolean) => {
+			const pins = await invoke<AppInfo[] | null>("import_taskbar_pins", { force });
+			if (!pins) return;
+			setPinnedApps((prev) => {
+				const known = new Set(prev.map((a) => a.path.toLowerCase()));
+				pins.filter((a) => !known.has(a.path.toLowerCase())).forEach((a) => fetchIcon(a.path, a.name));
+				// Keep running state on pins the dock already showed.
+				return pins.map((a) => ({
+					...(prev.find((p) => p.path.toLowerCase() === a.path.toLowerCase()) ?? a),
+					is_pinned: true
+				}));
+			});
+		},
+		// fetchIcon only requests icons; a stale copy is fine.
+		[]
+	);
+
+	// Pins added to the taskbar while Bloom runs (an installer pinning its app).
+	useEffect(() => {
+		const interval = setInterval(() => {
+			if (localStorage.getItem("bloom-dock-sync-taskbar-pins") === "false") return;
+			importTaskbarPins(false).catch(console.error);
+		}, 120_000);
+		return () => clearInterval(interval);
+	}, [importTaskbarPins]);
 
 	const saveHiddenBackgroundPaths = (paths: string[]) => {
 		const normalized = parseHiddenBackgroundPaths(paths);
@@ -2248,6 +2281,20 @@ const Dock = memo(function Dock() {
 							>
 								{t("ui.dock.open")}
 							</div>
+							{contextMenu.extra.kind === "recycle-bin" && (
+								<div
+									className="menu-item"
+									onClick={() => {
+										closeMenu();
+										// Windows asks for confirmation before deleting anything.
+										invoke("empty_recycle_bin")
+											.then(() => setDockExtrasRevision((r) => r + 1))
+											.catch(showActionError);
+									}}
+								>
+									{t("ui.dock.emptyRecycleBin")}
+								</div>
+							)}
 							{contextMenu.extra.kind === "drive" && contextMenu.extra.removable && (
 								<div className="menu-item" onClick={() => ejectExtra(contextMenu.extra!)}>
 									{t("ui.dock.eject")}
@@ -2391,6 +2438,15 @@ const Dock = memo(function Dock() {
 									>
 										{t("dock.options.clearIconCache")}
 									</div>
+									<div
+										className="menu-item"
+										onClick={() => {
+											closeMenu();
+											importTaskbarPins(true).catch(showActionError);
+										}}
+									>
+										{t("dock.options.importTaskbarPins")}
+									</div>
 									{hiddenBackgroundPaths.length > 0 && (
 										<div
 											className="menu-item"
@@ -2502,6 +2558,15 @@ const Dock = memo(function Dock() {
 										}}
 									>
 										{t("dock.options.clearIconCache")}
+									</div>
+									<div
+										className="menu-item"
+										onClick={() => {
+											closeMenu();
+											importTaskbarPins(true).catch(showActionError);
+										}}
+									>
+										{t("dock.options.importTaskbarPins")}
 									</div>
 									{hiddenBackgroundPaths.length > 0 && (
 										<div

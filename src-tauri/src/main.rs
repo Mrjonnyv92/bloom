@@ -7,6 +7,7 @@ mod buds;
 mod commands;
 mod diagnostics;
 mod dock_extras;
+mod hw_temps;
 mod i18n;
 mod jack;
 mod onboarding;
@@ -15,6 +16,7 @@ mod settings_window;
 mod shelf;
 mod shelf_preview;
 mod state;
+mod taskbar_pins;
 mod tray;
 mod types;
 mod updater;
@@ -210,6 +212,8 @@ fn main() {
             battery::get_battery_details,
             get_system_accent_color,
             get_cpu_usage,
+            hw_temps::get_cpu_temp,
+            hw_temps::get_gpu_stats,
             get_ram_usage,
             get_disk_space,
             get_network_speed,
@@ -222,6 +226,8 @@ fn main() {
             dock_extras::get_dock_extras,
             dock_extras::open_dock_extra,
             dock_extras::eject_dock_extra,
+            dock_extras::empty_recycle_bin,
+            taskbar_pins::import_taskbar_pins,
             dock_extras::get_dock_drives,
             wifi::wifi_list_networks,
             wifi::wifi_scan,

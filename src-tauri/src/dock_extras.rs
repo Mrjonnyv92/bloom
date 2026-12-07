@@ -353,6 +353,26 @@ fn recycle_bin_full() -> bool {
     full
 }
 
+/// Empties the Recycle Bin on every drive. Windows shows its own "permanently
+/// delete these items?" confirmation and progress, so nothing is deleted unless
+/// the user confirms there. An already-empty bin and a cancelled prompt both
+/// return failure codes that need no message, so the result is not reported.
+#[tauri::command]
+pub async fn empty_recycle_bin() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        use windows::Win32::UI::Shell::SHEmptyRecycleBinW;
+        let _ = unsafe { SHEmptyRecycleBinW(None, PCWSTR::null(), 0) };
+        // Re-query on the next dock refresh so the icon shows the new state.
+        if let Some(state) = RECYCLE_BIN_STATE.get() {
+            if let Ok(mut guard) = state.lock() {
+                guard.checked_ms = 0;
+            }
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 fn recycle_bin_extra() -> DockExtra {
     let full = recycle_bin_full();
     DockExtra {
