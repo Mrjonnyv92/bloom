@@ -21,6 +21,29 @@
 	"settings": {
 		"title": "Settings",
 		"closeTitle": "Close Settings",
+		"quickControls": {
+			"tilesGroup": "Control Center Tiles",
+			"buttonsGroup": "Control Center Buttons",
+			"desc": "Show in the control center",
+			"pill": {
+				"wifi": "Wi-Fi",
+				"dockMode": "Dock Mode",
+				"bluetooth": "Bluetooth",
+				"notchMode": "Notch Mode"
+			},
+			"button": {
+				"dnd": "Do Not Disturb",
+				"powerMode": "Power Mode",
+				"darkMode": "Dark Mode",
+				"mic": "Microphone Mute",
+				"tray": "System Tray",
+				"notifications": "Notification Center",
+				"screenshot": "Screenshot",
+				"lock": "Lock",
+				"settings": "Bloom Settings",
+				"restart": "Restart Bloom"
+			}
+		},
 		"sync": {
 			"group": "Sync Between PCs",
 			"label": "Sync settings with OneDrive",
@@ -295,6 +318,20 @@
 			"clickToSetDuration": "Click to set a duration",
 			"timerDurationAria": "Set timer duration",
 			"presetMinutes": "{{count}}m"
+		},
+		"quick": {
+			"dnd": "Do Not Disturb: {{state}}",
+			"powerMode": "Power mode: {{mode}} (click to change)",
+			"power": {
+				"efficiency": "Best power efficiency",
+				"balanced": "Balanced",
+				"performance": "Best performance"
+			},
+			"darkMode": "Dark mode: {{state}}",
+			"micMute": "Mute microphone",
+			"micUnmute": "Unmute microphone",
+			"screenshot": "Take a screenshot",
+			"lock": "Lock this PC"
 		},
 		"commandCenter": {
 			"toggleHint": "Left-click to toggle, Right-click for Settings",

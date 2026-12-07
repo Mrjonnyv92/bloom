@@ -71,8 +71,23 @@ import {
 	Volume2,
 	SunDim,
 	SunMedium,
-	Sun
+	Sun,
+	Leaf,
+	Gauge,
+	MoonStar,
+	Mic,
+	MicOff,
+	ScanLine,
+	Lock
 } from "lucide-react";
+import { useQuickControls } from "./hooks/useQuickControls";
+import {
+	BUTTON_IDS,
+	DEFAULT_BUTTONS,
+	DEFAULT_PILLS,
+	PILL_IDS,
+	parseControlList
+} from "./quickControls";
 
 /**
  * The notch has two kinds of content:
@@ -644,6 +659,13 @@ function App() {
 	const [clockShowDate, setClockShowDate] = useState(
 		() => localStorage.getItem("bloom-clock-show-date") === "true"
 	);
+	// The command center's tiles and round buttons, chosen in Settings > Notch.
+	const [ccPills, setCcPills] = useState(() =>
+		parseControlList(localStorage.getItem("bloom-cc-pills"), PILL_IDS, DEFAULT_PILLS)
+	);
+	const [ccButtons, setCcButtons] = useState(() =>
+		parseControlList(localStorage.getItem("bloom-cc-buttons"), BUTTON_IDS, DEFAULT_BUTTONS)
+	);
 	const [batteryShowPercentage, setBatteryShowPercentage] = useState(
 		() => localStorage.getItem("bloom-battery-show-percentage") !== "false"
 	);
@@ -857,6 +879,7 @@ function App() {
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [startupAnimating, setStartupAnimating] = useState(false);
 	const [bloomMode, setBloomMode] = useState<BloomMode>("status");
+	const quick = useQuickControls(bloomMode === "command-center");
 	const agentAlerts = useAgentAlerts(
 		windowLabel === "main",
 		!isReady || !isVisible || startupAnimating || isOpen || announcementOpen || deviceAlertOnScreen || bloomMode === "shelf"
@@ -1352,6 +1375,14 @@ function App() {
 			"bloom-show-update-indicator": (value) => setShowUpdateIndicator(String(value) === "true"),
 			"bloom-time-format-24h": setTimeFormat24h,
 			"bloom-clock-show-seconds": { set: (v) => setClockShowSeconds(v === true), defaultValue: false },
+			"bloom-cc-pills": {
+				set: (v) => setCcPills(parseControlList(v, PILL_IDS, DEFAULT_PILLS)),
+				defaultValue: null
+			},
+			"bloom-cc-buttons": {
+				set: (v) => setCcButtons(parseControlList(v, BUTTON_IDS, DEFAULT_BUTTONS)),
+				defaultValue: null
+			},
 			"bloom-clock-show-date": { set: (v) => setClockShowDate(v === true), defaultValue: false },
 			"bloom-battery-show-percentage": {
 				set: (v) => setBatteryShowPercentage(v !== false),
@@ -2939,14 +2970,6 @@ function App() {
 	// Read once at start so a desktop with no battery never shows the widget.
 	useEffect(refreshBatteryDetails, [refreshBatteryDetails]);
 
-	// Battery Saver - opens settings (no public API to toggle without admin)
-	const openBatterySaverSettings = useCallback(async () => {
-		try {
-			await invoke("open_battery_saver_settings");
-		} catch (e) {
-			console.error("Failed to open Battery Saver settings:", e);
-		}
-	}, []);
 
 	// Brightness change with throttling
 	const sendBrightness = useTrailingThrottle((newVal: number) => {
@@ -4117,7 +4140,7 @@ function App() {
 											{/* Pills Grid */}
 											<div className="cc-pills-grid">
 												{/* Wi-Fi Pill */}
-												<div
+												{ccPills.includes("wifi") && (<div
 													className={`cc-pill-tile ${wifiEnabled ? "active" : ""}`}
 													onClick={(e) => {
 														e.stopPropagation();
@@ -4152,10 +4175,10 @@ function App() {
 													>
 														<ChevronRight />
 													</button>
-												</div>
+												</div>)}
 
 												{/* Dock Mode Pill */}
-												<div
+												{ccPills.includes("dockMode") && (<div
 													className={`cc-pill-tile ${dockMode === "fixed" ? "active" : ""}`}
 													onClick={toggleDockModeSetting}
 													title={t("notch.commandCenter.cycleDockMode", {
@@ -4179,10 +4202,10 @@ function App() {
 																	: t("common.behavior.peek")}
 														</span>
 													</div>
-												</div>
+												</div>)}
 
 												{/* Bluetooth Pill */}
-												<div
+												{ccPills.includes("bluetooth") && (<div
 													className={`cc-pill-tile ${bluetoothEnabled ? "active" : ""}`}
 													onClick={(e) => {
 														e.stopPropagation();
@@ -4217,10 +4240,10 @@ function App() {
 													>
 														<ChevronRight />
 													</button>
-												</div>
+												</div>)}
 
 												{/* Notch Mode Pill */}
-												<div
+												{ccPills.includes("notchMode") && (<div
 													className={`cc-pill-tile ${notchMode === "fixed" ? "active" : ""}`}
 													onClick={toggleNotchModeSetting}
 													title={t("notch.commandCenter.cycleNotchMode", {
@@ -4244,77 +4267,113 @@ function App() {
 																	: t("common.behavior.peek")}
 														</span>
 													</div>
-												</div>
+												</div>)}
 											</div>
 
-											{/* Circular Actions Row */}
+											{/* Circular Actions Row: the buttons chosen in Settings > Notch */}
 											<div className="cc-circular-actions-row">
-												<button
-													className="cc-circular-btn"
-													onClick={(e) => {
-														e.stopPropagation();
-														invoke("open_app", { appName: "ms-settings:notifications" }).catch(
-															console.error
-														);
-													}}
-													title={t("ui.app.doNotDisturbOpenWindowsNotificationSettings")}
-												>
-													<MoonIcon />
-												</button>
-												<button
-													className={`cc-circular-btn ${batterySaverEnabled ? "active" : ""}`}
-													onClick={(e) => {
-														e.stopPropagation();
-														openBatterySaverSettings();
-													}}
-													title={t("notch.commandCenter.energySaver", {
-														state: batterySaverEnabled
-															? t("notch.commandCenter.on")
-															: t("notch.commandCenter.off")
-													})}
-												>
-													<BatterySaverIcon />
-												</button>
-												<button
-													className="cc-circular-btn"
-													onClick={(e) => {
-														e.stopPropagation();
-														openSystemTray(e);
-													}}
-													title={t("notch.commandCenter.systemTray")}
-												>
-													<TrayIcon />
-												</button>
-												<button
-													className="cc-circular-btn"
-													onClick={(e) => {
-														e.stopPropagation();
-														invoke("open_notification_center");
-													}}
-													title={t("notch.commandCenter.notificationCenter")}
-												>
-													<BellIcon />
-												</button>
-												<button
-													className="cc-circular-btn"
-													onClick={(e) => {
-														e.stopPropagation();
-														openSettingsWindow();
-													}}
-													title={t("notch.commandCenter.bloomSettings")}
-												>
-													<SettingsIcon />
-												</button>
-												<button
-													className="cc-circular-btn"
-													onClick={(e) => {
-														e.stopPropagation();
-														invoke("restart_bloom");
-													}}
-													title={t("notch.commandCenter.restartBloom")}
-												>
-													<ReloadIcon />
-												</button>
+												{ccButtons.map((id) => {
+													const button = (
+														label: string,
+														icon: React.ReactNode,
+														action: () => void,
+														active = false
+													) => (
+														<button
+															key={id}
+															className={`cc-circular-btn ${active ? "active" : ""}`}
+															onClick={(e) => {
+																e.stopPropagation();
+																action();
+															}}
+															title={label}
+															aria-label={label}
+															aria-pressed={active}
+														>
+															{icon}
+														</button>
+													);
+													const onOff = (on: boolean | null) =>
+														on ? t("notch.commandCenter.on") : t("notch.commandCenter.off");
+													switch (id) {
+														case "dnd":
+															return button(
+																t("notch.quick.dnd", { state: onOff(quick.state.dnd) }),
+																<MoonIcon />,
+																quick.toggleDnd,
+																quick.state.dnd === true
+															);
+														case "powerMode": {
+															const mode = quick.state.power ?? "balanced";
+															return button(
+																t("notch.quick.powerMode", { mode: t(`notch.quick.power.${mode}`) }),
+																mode === "efficiency" ? (
+																	<Leaf size={18} strokeWidth={2.2} />
+																) : mode === "performance" ? (
+																	<Gauge size={18} strokeWidth={2.2} />
+																) : (
+																	<Zap size={18} strokeWidth={2.2} />
+																),
+																quick.cyclePower,
+																mode !== "balanced"
+															);
+														}
+														case "darkMode":
+															return button(
+																t("notch.quick.darkMode", { state: onOff(quick.state.dark) }),
+																quick.state.dark ? <MoonStar size={18} strokeWidth={2.2} /> : <Sun size={18} strokeWidth={2.2} />,
+																quick.toggleDark,
+																quick.state.dark === true
+															);
+														case "mic":
+															// Hidden on a PC with no microphone.
+															if (quick.state.mic === null) return null;
+															return button(
+																quick.state.mic ? t("notch.quick.micUnmute") : t("notch.quick.micMute"),
+																quick.state.mic ? <MicOff size={18} strokeWidth={2.2} /> : <Mic size={18} strokeWidth={2.2} />,
+																quick.toggleMic,
+																quick.state.mic
+															);
+														case "tray":
+															return (
+																<button
+																	key={id}
+																	className="cc-circular-btn"
+																	onClick={(e) => {
+																		e.stopPropagation();
+																		openSystemTray(e);
+																	}}
+																	title={t("notch.commandCenter.systemTray")}
+																>
+																	<TrayIcon />
+																</button>
+															);
+														case "notifications":
+															return button(
+																t("notch.commandCenter.notificationCenter"),
+																<BellIcon />,
+																() => invoke("open_notification_center")
+															);
+														case "screenshot":
+															return button(t("notch.quick.screenshot"), <ScanLine size={18} strokeWidth={2.2} />, () =>
+																invoke("open_app", { appName: "ms-screenclip:" }).catch(console.error)
+															);
+														case "lock":
+															return button(t("notch.quick.lock"), <Lock size={18} strokeWidth={2.2} />, () =>
+																invoke("lock_pc").catch(console.error)
+															);
+														case "settings":
+															return button(
+																t("notch.commandCenter.bloomSettings"),
+																<SettingsIcon />,
+																openSettingsWindow
+															);
+														case "restart":
+															return button(t("notch.commandCenter.restartBloom"), <ReloadIcon />, () =>
+																invoke("restart_bloom")
+															);
+													}
+												})}
 											</div>
 
 											{/* Classic Sliders Area */}
@@ -4985,25 +5044,6 @@ function ReloadIcon() {
 			strokeLinejoin="round"
 		>
 			<path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-		</svg>
-	);
-}
-
-function BatterySaverIcon() {
-	return (
-		<svg
-			width="18"
-			height="18"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<rect x="2" y="7" width="16" height="10" rx="2" />
-			<path d="M22 11v2" />
-			<path d="M6 12h4l2-3v6l-2-3H6" />
 		</svg>
 	);
 }

@@ -44,6 +44,38 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `settings.title` | Settings |
 | `settings.closeTitle` | Close Settings |
 
+## Settings → Quick Controls
+
+| Reference key | English text |
+| --- | --- |
+| `settings.quickControls.tilesGroup` | Control Center Tiles |
+| `settings.quickControls.buttonsGroup` | Control Center Buttons |
+| `settings.quickControls.desc` | Show in the control center |
+
+## Settings → Quick Controls → Pill
+
+| Reference key | English text |
+| --- | --- |
+| `settings.quickControls.pill.wifi` | Wi-Fi |
+| `settings.quickControls.pill.dockMode` | Dock Mode |
+| `settings.quickControls.pill.bluetooth` | Bluetooth |
+| `settings.quickControls.pill.notchMode` | Notch Mode |
+
+## Settings → Quick Controls → Button
+
+| Reference key | English text |
+| --- | --- |
+| `settings.quickControls.button.dnd` | Do Not Disturb |
+| `settings.quickControls.button.powerMode` | Power Mode |
+| `settings.quickControls.button.darkMode` | Dark Mode |
+| `settings.quickControls.button.mic` | Microphone Mute |
+| `settings.quickControls.button.tray` | System Tray |
+| `settings.quickControls.button.notifications` | Notification Center |
+| `settings.quickControls.button.screenshot` | Screenshot |
+| `settings.quickControls.button.lock` | Lock |
+| `settings.quickControls.button.settings` | Bloom Settings |
+| `settings.quickControls.button.restart` | Restart Bloom |
+
 ## Settings → Sync
 
 | Reference key | English text |
@@ -380,6 +412,26 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `notch.calendar.clickToSetDuration` | Click to set a duration |
 | `notch.calendar.timerDurationAria` | Set timer duration |
 | `notch.calendar.presetMinutes` | {{count}}m |
+
+## Notch → Quick
+
+| Reference key | English text |
+| --- | --- |
+| `notch.quick.dnd` | Do Not Disturb: {{state}} |
+| `notch.quick.powerMode` | Power mode: {{mode}} (click to change) |
+| `notch.quick.darkMode` | Dark mode: {{state}} |
+| `notch.quick.micMute` | Mute microphone |
+| `notch.quick.micUnmute` | Unmute microphone |
+| `notch.quick.screenshot` | Take a screenshot |
+| `notch.quick.lock` | Lock this PC |
+
+## Notch → Quick → Power
+
+| Reference key | English text |
+| --- | --- |
+| `notch.quick.power.efficiency` | Best power efficiency |
+| `notch.quick.power.balanced` | Balanced |
+| `notch.quick.power.performance` | Best performance |
 
 ## Notch → Command Center
 

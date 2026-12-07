@@ -11,6 +11,7 @@ mod hw_temps;
 mod i18n;
 mod jack;
 mod onboarding;
+mod quick_actions;
 mod services;
 mod settings_sync;
 mod settings_window;
@@ -230,6 +231,15 @@ fn main() {
             dock_extras::empty_recycle_bin,
             taskbar_pins::import_taskbar_pins,
             settings_sync::get_settings_sync_folder,
+            quick_actions::get_power_mode,
+            quick_actions::set_power_mode,
+            quick_actions::get_dark_mode,
+            quick_actions::set_dark_mode,
+            quick_actions::get_mic_muted,
+            quick_actions::set_mic_muted,
+            quick_actions::get_do_not_disturb,
+            quick_actions::set_do_not_disturb,
+            quick_actions::lock_pc,
             dock_extras::get_dock_drives,
             wifi::wifi_list_networks,
             wifi::wifi_scan,

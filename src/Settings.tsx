@@ -22,6 +22,7 @@ import { initTheme } from "./theme";
 import { FeaturePreview } from "./settings/FeaturePreview";
 import { DockMacOptions, NotchMacOptions } from "./settings/MacStyleOptions";
 import { SyncOptions } from "./settings/SyncOptions";
+import { QuickControlsOptions } from "./settings/QuickControlsOptions";
 import "./Settings.css";
 
 const appWindow = getCurrentWebviewWindow();
@@ -314,6 +315,7 @@ function SettingsApp() {
 						/>
 					)}
 					{activeTab === "notch" && <NotchMacOptions saveSetting={settings.saveSetting} />}
+					{activeTab === "notch" && <QuickControlsOptions saveSetting={settings.saveSetting} />}
 					{activeTab === "dock" && (
 						<DockTab
 							dockEnabled={settings.dockEnabled}

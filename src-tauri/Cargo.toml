@@ -1,6 +1,6 @@
 [package]
 name = "bloom"
-version = "3.10.3"
+version = "3.10.4"
 description = ""
 authors = ["sehaz"]
 edition = "2021"
@@ -63,6 +63,7 @@ windows = { version = "0.62", features = [
 	"Win32_System_IO",
 	"Win32_Security",
 	"Win32_System_Registry",
+	"Win32_System_Shutdown",
 	"Win32_Devices_FunctionDiscovery",
 	"Devices_Radios",
 	"Devices_Bluetooth",
